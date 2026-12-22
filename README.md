@@ -1,4 +1,4 @@
-# PatternForge — master the NeetCode 150
+﻿# PatternForge — master the NeetCode 150
 
 A pattern-first, retention-focused study app for the NeetCode 150.
 Next.js (App Router) · TypeScript · Tailwind CSS v4 · no backend (progress lives in `localStorage`).
@@ -16,8 +16,8 @@ npm run build
 | --- | --- |
 | `/` | **Pattern-first dashboard.** All 150 problems in 18 categories, each with a *Pattern Trigger* badge and a mastery bar. Filters: difficulty, status (Unseen / Struggled / Mastered), due for review, lessons only, text search. **Daily Review** queue at the top. |
 | `/problems/[slug]` | **Deep-dive workspace.** Tabs: Progressive Hints · Aha! & Intuition · Pseudocode · Python (+ complexity, alternatives) · Pitfalls · Pattern Links. **Active Recall** mode, rating (spaced repetition) and notes in the sidebar. |
-| `/data-structures` | **Encyclopedia** — Hash Map, Linked List, Stack/Monotonic Stack, Queue/Deque, Heap, Binary Tree/BST, Trie, Graph, Union-Find. Mental model, in-memory layout, from-scratch Python, stdlib equivalents, complexity table, "when to reach for it". |
-| `/patterns` | **Cheat sheet.** Searchable "If the problem says X → try Y" table, an interactive decision tree, and 15 reusable Python templates. |
+| `/data-structures` | **Encyclopedia** with a sidebar over 10 structures (Dynamic Array, Hash Map/Set, Linked List, Stack, Queue/Deque, Heap, Binary Tree/BST, Trie, Graph, Union-Find). Each has a mental model + memory layout, a colour-coded complexity table, "when to reach for it" signals, a From-scratch / Interview-stdlib code toggle, and practice problems pulled automatically from the problem registry. |
+| `/patterns` | **Cheat sheet.** (A) Searchable "If you see X → try Y" symptom cards that resolve to a pattern. (B) 23 copy-pasteable Python skeletons for 10 patterns with highlighted `FILL THIS IN` lines, a Copy Template button and a Hide Comments (Self-Test) toggle. |
 
 ### Retention system
 
@@ -30,7 +30,7 @@ npm run build
 
 `Ctrl/⌘+K` command palette · `/` focus search · `g d` / `g p` / `g s` go to Dashboard / Patterns / Data Structures · `?` help.
 Dashboard: `j`/`k` move between problems. Problem page: `1–6` tabs, `h` next hint, `r` Active Recall, `Shift+1–4` rate, `[` `]` previous/next problem.
-Patterns page: `1–9` pick a decision-tree option, `Backspace` goes back.
+Patterns page: `/` filters the clues, `Enter` opens the first match. Data Structures page: `j`/`k` switch structure, `1`/`2` switch code tab.
 
 ## Project layout
 
@@ -38,14 +38,20 @@ Patterns page: `1–9` pick a decision-tree option, `Backspace` goes back.
 app/                    routes (dashboard, problems/[slug], data-structures, patterns)
 components/             ui/ · layout/ · dashboard/ · problem/ · ds/ · patterns/
 data/
-  types.ts              the content schema (Problem, ProblemContent, DataStructure, …)
+  types.ts              problem content schema (Problem, ProblemContent, …)
   categories.ts         18 categories + pattern triggers
   problems/             one file per category  ← add problems here
     helpers.ts          p(...) factory
     index.ts            registry + lookup helpers
-  data-structures/      one file per structure
-  patterns/             lookup table, decision tree, code templates
+  data-structures.ts    the 10 encyclopedia entries (typed by types/dsa.ts)
+  patterns.ts           symptom cards + code templates for the 10 patterns
+types/
+  dsa.ts                shared types for data-structures.ts and patterns.ts
 lib/
+  complexity.ts         Big-O string → colour tone (green / blue / yellow / orange)
+  linked-problems.ts    auto-matches registry problems to a data structure
+  template.ts           comment stripping + FILL THIS IN line detection
+  use-hash.ts           URL-fragment selection state
   srs.ts                ratings, intervals, status derivation
   date.ts               calendar-day helpers
   storage/              ProgressStorage interface + localStorage adapter

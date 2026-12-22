@@ -29,6 +29,12 @@ interface CodeBlockProps {
   lineNumbers?: boolean;
   /** Small coloured tag in the header, e.g. "Buggy" / "Fixed". */
   tone?: "neutral" | "bad" | "good";
+  /** 1-based line numbers to highlight (e.g. the lines that change per problem). */
+  highlightLines?: number[];
+  /** Comment tokens containing this text are rendered in the highlight colour. */
+  emphasize?: string;
+  /** Hide the built-in header Copy button (when the parent provides its own). */
+  hideCopy?: boolean;
 }
 
 export function CodeBlock({
@@ -38,10 +44,14 @@ export function CodeBlock({
   className,
   lineNumbers,
   tone = "neutral",
+  highlightLines,
+  emphasize,
+  hideCopy = false,
 }: CodeBlockProps) {
   const [copied, setCopied] = useState(false);
   const trimmed = code.replace(/^\n+|\s+$/g, "");
   const showNumbers = lineNumbers ?? trimmed.split("\n").length > 4;
+  const highlighted = highlightLines ? new Set(highlightLines) : null;
 
   async function copy() {
     try {
@@ -75,41 +85,62 @@ export function CodeBlock({
           )}
           {title ?? language}
         </span>
-        <button
-          type="button"
-          onClick={copy}
-          className="flex items-center gap-1.5 rounded-md px-1.5 py-1 text-subtle transition hover:bg-hover hover:text-fg"
-          aria-label="Copy code"
-        >
-          {copied ? <CheckIcon width={13} height={13} /> : <CopyIcon width={13} height={13} />}
-          {copied ? "Copied" : "Copy"}
-        </button>
+        {!hideCopy && (
+          <button
+            type="button"
+            onClick={copy}
+            className="flex items-center gap-1.5 rounded-md px-1.5 py-1 text-subtle transition hover:bg-hover hover:text-fg"
+            aria-label="Copy code"
+          >
+            {copied ? <CheckIcon width={13} height={13} /> : <CopyIcon width={13} height={13} />}
+            {copied ? "Copied" : "Copy"}
+          </button>
+        )}
       </figcaption>
 
       <Highlight theme={theme} code={trimmed} language={language}>
         {({ tokens, getLineProps, getTokenProps }) => (
-          <pre className="overflow-x-auto p-4 font-mono text-[13px] leading-6" tabIndex={0}>
+          <pre className="overflow-x-auto py-4 font-mono text-[13px] leading-6" tabIndex={0}>
+            <div className="table min-w-full">
             {tokens.map((line, i) => {
               const lineProps = getLineProps({ line });
               delete lineProps.key;
+              const isHighlighted = highlighted?.has(i + 1) ?? false;
               return (
-                <div key={i} {...lineProps} className="table-row">
-                  {showNumbers && (
-                    <span className="table-cell select-none pr-4 text-right text-xs text-subtle/70">
-                      {i + 1}
-                    </span>
-                  )}
-                  <span className="table-cell whitespace-pre">
+                <div
+                  key={i}
+                  {...lineProps}
+                  data-highlighted={isHighlighted ? "true" : undefined}
+                  className={cn("table-row", isHighlighted && "bg-medium/10")}
+                >
+                  <span
+                    className={cn(
+                      "table-cell select-none border-l-2 pl-4 pr-4 text-right align-top text-xs",
+                      isHighlighted ? "border-medium text-medium/80" : "border-transparent text-subtle/70",
+                      !showNumbers && "w-0 pr-0",
+                    )}
+                  >
+                    {showNumbers ? i + 1 : ""}
+                  </span>
+                  <span className="table-cell whitespace-pre pr-4">
                     {line.map((token, k) => {
                       const tokenProps = getTokenProps({ token });
                       delete tokenProps.key;
-                      return <span key={k} {...tokenProps} />;
+                      const isMarker = emphasize && token.types.includes("comment") && token.content.includes(emphasize);
+                      return (
+                        <span
+                          key={k}
+                          {...tokenProps}
+                          style={isMarker ? { color: "#fbbf24", fontStyle: "normal", fontWeight: 600 } : tokenProps.style}
+                        />
+                      );
                     })}
                     {line.length === 0 && "\n"}
                   </span>
                 </div>
               );
             })}
+            </div>
           </pre>
         )}
       </Highlight>

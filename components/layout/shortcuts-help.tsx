@@ -37,8 +37,18 @@ const GROUPS: { title: string; items: { keys: string[]; label: string }[] }[] = 
   {
     title: "Patterns page",
     items: [
-      { keys: ["1–9"], label: "Pick an option in the decision tree" },
-      { keys: ["Backspace"], label: "Go back one step" },
+      { keys: ["/"], label: "Filter the “If you see …” clues" },
+      { keys: ["↵"], label: "Open the first matching pattern" },
+      { keys: ["Esc"], label: "Clear the filter" },
+    ],
+  },
+  {
+    title: "Data Structures page",
+    items: [
+      { keys: ["j"], label: "Next data structure" },
+      { keys: ["k"], label: "Previous data structure" },
+      { keys: ["1"], label: "From-scratch code tab" },
+      { keys: ["2"], label: "Interview stdlib tab" },
     ],
   },
 ];

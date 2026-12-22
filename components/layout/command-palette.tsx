@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CATEGORY_BY_ID } from "@/data/categories";
 import { DATA_STRUCTURES } from "@/data/data-structures";
+import { PATTERNS } from "@/data/patterns";
 import { cn } from "@/lib/utils";
 import { useProblems } from "../problems-provider";
 import { DifficultyBadge, Kbd } from "../ui/badges";
@@ -21,14 +22,21 @@ interface Item {
 
 const PAGES: Item[] = [
   { id: "p-dash", label: "Dashboard", hint: "Page", href: "/", keywords: "home review daily" },
-  { id: "p-patterns", label: "Pattern Cheat Sheet", hint: "Page", href: "/patterns", keywords: "templates decision tree lookup" },
+  { id: "p-patterns", label: "Patterns: If you see X, try Y", hint: "Page", href: "/patterns", keywords: "cheat sheet templates decision tree symptoms" },
   { id: "p-ds", label: "Data Structures Encyclopedia", hint: "Page", href: "/data-structures", keywords: "encyclopedia" },
   ...DATA_STRUCTURES.map((d) => ({
-    id: `ds-${d.slug}`,
+    id: `ds-${d.id}`,
     label: d.name,
     hint: "Data structure",
-    href: `/data-structures/${d.slug}`,
-    keywords: d.tagline,
+    href: `/data-structures#${d.id}`,
+    keywords: `${d.tagline} ${d.signals.map((s) => s.keyword).join(" ")}`,
+  })),
+  ...PATTERNS.map((p) => ({
+    id: `pattern-${p.id}`,
+    label: p.name,
+    hint: "Pattern",
+    href: `/patterns#${p.id}`,
+    keywords: `${p.tagline} ${p.symptoms.map((s) => `${s.clue} ${s.keywords.join(" ")}`).join(" ")}`,
   })),
 ];
 
@@ -77,7 +85,13 @@ function PaletteInner({ onClose }: { onClose: () => void }) {
   function go(item: Item | undefined) {
     if (!item) return;
     onClose();
-    router.push(item.href);
+    const [path, hash] = item.href.split("#");
+    if (hash && window.location.pathname === path) {
+      // Same page: just change the fragment so the page's hash-driven selection updates.
+      window.location.hash = hash;
+    } else {
+      router.push(item.href);
+    }
   }
 
   function onKeyDown(e: React.KeyboardEvent) {
