@@ -1,36 +1,103 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# PatternForge — master the NeetCode 150
 
-## Getting Started
-
-First, run the development server:
+A pattern-first, retention-focused study app for the NeetCode 150.
+Next.js (App Router) · TypeScript · Tailwind CSS v4 · no backend (progress lives in `localStorage`).
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev        # http://localhost:3000
+npm run validate   # sanity-check all content (slugs, hints, cross-references)
+npm run build
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## What's inside
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Route | What it does |
+| --- | --- |
+| `/` | **Pattern-first dashboard.** All 150 problems in 18 categories, each with a *Pattern Trigger* badge and a mastery bar. Filters: difficulty, status (Unseen / Struggled / Mastered), due for review, lessons only, text search. **Daily Review** queue at the top. |
+| `/problems/[slug]` | **Deep-dive workspace.** Tabs: Progressive Hints · Aha! & Intuition · Pseudocode · Python (+ complexity, alternatives) · Pitfalls · Pattern Links. **Active Recall** mode, rating (spaced repetition) and notes in the sidebar. |
+| `/data-structures` | **Encyclopedia** — Hash Map, Linked List, Stack/Monotonic Stack, Queue/Deque, Heap, Binary Tree/BST, Trie, Graph, Union-Find. Mental model, in-memory layout, from-scratch Python, stdlib equivalents, complexity table, "when to reach for it". |
+| `/patterns` | **Cheat sheet.** Searchable "If the problem says X → try Y" table, an interactive decision tree, and 15 reusable Python templates. |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### Retention system
 
-## Learn More
+* Rate a problem **Forgot (1d) · Hard (3d) · Good (7d) · Easy (21d)** → due date is stored; due problems appear in *Daily Review* (and a badge in the nav).
+* Status is derived from the latest rating: Forgot/Hard → *Struggled*, Good/Easy → *Mastered*, none → *Unseen*.
+* **Active Recall** (`r`): hides hints/code/explanations; you type the pattern name, complexity and key trick, reveal, then self-grade. You get a suggested rating.
+* "Start review" opens `/problems/<slug>?review=1`; rating there auto-advances to the next due problem after you rate.
 
-To learn more about Next.js, take a look at the following resources:
+### Keyboard
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+`Ctrl/⌘+K` command palette · `/` focus search · `g d` / `g p` / `g s` go to Dashboard / Patterns / Data Structures · `?` help.
+Dashboard: `j`/`k` move between problems. Problem page: `1–6` tabs, `h` next hint, `r` Active Recall, `Shift+1–4` rate, `[` `]` previous/next problem.
+Patterns page: `1–9` pick a decision-tree option, `Backspace` goes back.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Project layout
 
-## Deploy on Vercel
+```
+app/                    routes (dashboard, problems/[slug], data-structures, patterns)
+components/             ui/ · layout/ · dashboard/ · problem/ · ds/ · patterns/
+data/
+  types.ts              the content schema (Problem, ProblemContent, DataStructure, …)
+  categories.ts         18 categories + pattern triggers
+  problems/             one file per category  ← add problems here
+    helpers.ts          p(...) factory
+    index.ts            registry + lookup helpers
+  data-structures/      one file per structure
+  patterns/             lookup table, decision tree, code templates
+lib/
+  srs.ts                ratings, intervals, status derivation
+  date.ts               calendar-day helpers
+  storage/              ProgressStorage interface + localStorage adapter
+  progress/             external store (useSyncExternalStore), selectors, hooks
+scripts/validate-data.ts
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Adding problems (batch-friendly)
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+All 150 problems are already registered as lightweight catalog entries (tracking, notes and
+spaced repetition work for every one). Six are fully authored:
+Two Sum, Longest Substring Without Repeating Characters, Invert Binary Tree, Number of Islands,
+Coin Change, Merge Intervals.
+
+To author another problem, open its category file and pass a `ProblemContent` as the 5th argument of `p()`:
+
+```ts
+// data/problems/two-pointers.ts
+p(167, "Two Sum II - Input Array Is Sorted", "M", "two-pointers", {
+  statement: "…",
+  examples: [{ input: "…", output: "…" }],
+  patternName: "Two pointers (converging)",
+  hints: [
+    { level: "Nudge", text: "…" },
+    { level: "Approach", text: "…" },
+    { level: "Edge Case", text: "…" },
+  ],
+  intuition: { bruteForce: "…", whyItFails: "…", aha: "…", mentalShift: "…" },
+  pseudocode: ["…"],
+  solution: { code: "…", time: { value: "O(n)", explanation: "…" }, space: { value: "O(1)", explanation: "…" } },
+  pitfalls: [/* 2–3 */],
+  connections: [/* 2–3: { slug, sameTemplate, whatChanged } */],
+  recall: { patternName: "…", timeComplexity: "…", keyTrick: "…" },
+}),
+```
+
+Then run `npm run validate`. Because the schema is plain, serialisable TypeScript, content can be generated
+in bulk (e.g. by an LLM emitting JSON that matches `ProblemContent`) and dropped in.
+
+## Swapping `localStorage` for a database
+
+Persistence is isolated behind one interface in `lib/storage/types.ts`:
+
+```ts
+interface ProgressStorage {
+  load(): Promise<ProgressState>;
+  save(state: ProgressState): Promise<void>;
+  subscribe?(onExternalChange: () => void): () => void;
+}
+```
+
+The stored shape (`ProgressState`) is already row-like — one `ProblemProgress` per problem
+(`lastRating`, `dueDate`, `history[]`, `notes`, …). To move to a backend, implement that interface with
+`fetch`/an ORM and call `configureStorage(myAdapter)` from `lib/progress/store.ts` once at app start.
+No component needs to change. *Export JSON / Import* on the dashboard makes migrating existing data easy.

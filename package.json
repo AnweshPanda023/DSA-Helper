@@ -6,10 +6,12 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "validate": "tsx scripts/validate-data.ts"
   },
   "dependencies": {
     "next": "16.5.3",
+    "prism-react-renderer": "^2.4.1",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
@@ -21,6 +23,7 @@
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
     "tailwindcss": "4.3.3",
+    "tsx": "^4.23.16",
     "typescript": "^5"
   }
 }
