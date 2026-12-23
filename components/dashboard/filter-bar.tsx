@@ -1,6 +1,6 @@
 "use client";
 
-import type { Difficulty } from "@/data/types";
+import type { Difficulty } from "@/types/dsa";
 import type { Status } from "@/lib/srs";
 import { cn } from "@/lib/utils";
 import { Kbd } from "../ui/badges";
@@ -45,7 +45,7 @@ function Chip({
       onClick={onClick}
       aria-pressed={active}
       className={cn(
-        "rounded-md border px-2.5 py-1 text-xs font-medium transition-colors",
+        "min-h-11 rounded-md border px-3 py-1 text-xs md:min-h-0 md:px-2.5 font-medium transition-colors",
         active
           ? "border-accent/50 bg-accent-soft text-fg"
           : "border-border text-muted hover:border-border-strong hover:text-fg",
@@ -59,7 +59,7 @@ function Chip({
 
 function Group({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="flex items-center gap-1.5" role="group" aria-label={label}>
+    <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={label}>
       <span className="mr-1 hidden text-[11px] uppercase tracking-wider text-subtle lg:inline">{label}</span>
       {children}
     </div>
@@ -79,7 +79,7 @@ export function FilterBar({ filters, onChange, dueCount, resultCount, onExpandAl
   const set = <K extends keyof Filters>(key: K, value: Filters[K]) => onChange({ ...filters, [key]: value });
 
   return (
-    <div className="sticky top-14 z-30 -mx-4 border-y border-border bg-bg/90 px-4 py-3 backdrop-blur-md sm:-mx-6 sm:px-6">
+    <div className="z-30 -mx-4 md:sticky md:top-14 border-y border-border bg-bg/90 px-4 py-3 backdrop-blur-md sm:-mx-6 sm:px-6">
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5">
         <div className="relative w-full sm:w-64">
           <SearchIcon className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-subtle" width={14} height={14} />
@@ -90,7 +90,7 @@ export function FilterBar({ filters, onChange, dueCount, resultCount, onExpandAl
             onKeyDown={(e) => e.key === "Escape" && (e.currentTarget.blur(), set("query", ""))}
             placeholder="Filter problems…"
             aria-label="Filter problems"
-            className="h-8 w-full rounded-md border border-border bg-surface pl-8 pr-8 text-sm text-fg outline-none placeholder:text-subtle focus:border-accent/60"
+            className="h-11 w-full rounded-md md:h-8 border border-border bg-surface pl-8 pr-8 text-base text-fg outline-none md:text-sm placeholder:text-subtle focus:border-accent/60"
           />
           <Kbd className="absolute right-2 top-1/2 -translate-y-1/2">/</Kbd>
         </div>
@@ -123,12 +123,12 @@ export function FilterBar({ filters, onChange, dueCount, resultCount, onExpandAl
         <div className="ml-auto flex items-center gap-3 text-xs text-subtle">
           <span className="tabular-nums">{resultCount} shown</span>
           {filtersActive(filters) && (
-            <button className="text-accent hover:underline" onClick={() => onChange(DEFAULT_FILTERS)}>
+            <button className="min-h-11 text-accent hover:underline md:min-h-0" onClick={() => onChange(DEFAULT_FILTERS)}>
               Clear
             </button>
           )}
-          <button className="hover:text-fg" onClick={onExpandAll}>Expand all</button>
-          <button className="hover:text-fg" onClick={onCollapseAll}>Collapse all</button>
+          <button className="min-h-11 hover:text-fg md:min-h-0" onClick={onExpandAll}>Expand all</button>
+          <button className="min-h-11 hover:text-fg md:min-h-0" onClick={onCollapseAll}>Collapse all</button>
         </div>
       </div>
     </div>

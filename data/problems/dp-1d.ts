@@ -1,5 +1,5 @@
 import { p } from "./helpers";
-import type { Problem, ProblemContent } from "../types";
+import type { Problem, ProblemContent } from "../../types/dsa";
 
 const coinChange: ProblemContent = {
   statement:
@@ -10,6 +10,25 @@ const coinChange: ProblemContent = {
     { input: "coins = [1], amount = 0", output: "0" },
   ],
   patternName: "1-D DP — unbounded knapsack (min coins per amount)",
+
+  patternId: "dp-1d",
+  mnemonic: "Coin Change = “Last coin + best of the rest” → 1D DP",
+  walkthrough: {
+    sampleInput: "coins = [1, 3, 4], amount = 6",
+    steps: [
+      "Try each coin first, then recurse on what is left.",
+      "6 branches into 5, 3 and 2; each of those branches again.",
+      "The same leftover amounts are solved over and over."
+    ],
+    visual: `            6
+      /     |     \\
+     5      3      2
+   / | \\   / \\     |
+  4  2  1  2  0    1
+     ^         ^   ^  solved repeatedly`,
+    bottleneck: "The recursion tree recomputes the same remaining amounts",
+    complexity: "O(kⁿ)",
+  },
 
   hints: [
     {
@@ -37,29 +56,23 @@ const coinChange: ProblemContent = {
   },
 
   pseudocode: [
-    "INF ← amount + 1                      (larger than any valid answer)",
-    "dp[0..amount] ← INF;  dp[0] ← 0",
-    "For a from 1 to amount:",
-    "    For each coin c:",
-    "        If c ≤ a: dp[a] ← min(dp[a], dp[a − c] + 1)",
-    "If dp[amount] is still INF → return −1, else return dp[amount].",
+    "Make a table of the fewest coins for every amount, all unknown except zero, which needs none.",
+    "Build amounts from 1 up to the target.",
+    "For each amount, try every coin as the last one used.",
+    "Keep the cheapest: one coin plus the best for what remains.",
+    "If the target is still unknown, report that it is impossible.",
   ],
 
   solution: {
     code: `def coin_change(coins: list[int], amount: int) -> int:
-    # Any valid answer is <= amount (use only 1-coins), so amount + 1
-    # works as "impossible" without needing float('inf').
-    INF = amount + 1
+    dp = [0] + [float("inf")] * amount          # [1]
 
-    dp = [INF] * (amount + 1)          # dp[a] = fewest coins that sum to exactly a
-    dp[0] = 0                          # zero coins make amount 0; every other state grows from here
+    for a in range(1, amount + 1):              # [2]
+        for coin in coins:                      # [3]
+            if coin <= a:
+                dp[a] = min(dp[a], 1 + dp[a - coin])   # [4]
 
-    for a in range(1, amount + 1):
-        for c in coins:
-            if c <= a:                 # a bigger coin would index dp[negative], which WRAPS in Python
-                dp[a] = min(dp[a], dp[a - c] + 1)   # use coin c as the last coin
-
-    return dp[amount] if dp[amount] != INF else -1  # still INF => unreachable`,
+    return dp[amount] if dp[amount] != float("inf") else -1   # [5]`,
     time: {
       value: "O(amount × len(coins))",
       explanation: "A table of amount + 1 states, each trying every coin.",

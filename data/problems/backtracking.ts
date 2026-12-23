@@ -1,5 +1,5 @@
 import { p } from "./helpers";
-import type { Problem } from "../types";
+import type { Problem } from "../../types/dsa";
 
 /**
  * Catalog entries only. To fully author a problem, pass a ProblemContent:

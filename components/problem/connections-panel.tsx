@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import type { Difficulty } from "@/data/types";
+import type { Difficulty } from "@/types/dsa";
 import { getStatus } from "@/lib/progress/selectors";
 import { useProgress } from "@/lib/progress/store";
 import { DifficultyBadge, StatusBadge } from "../ui/badges";

@@ -1,4 +1,4 @@
-import type { CategoryId, Difficulty, Problem, ProblemContent } from "../types";
+import type { CategoryId, Difficulty, Problem, ProblemContent } from "../../types/dsa";
 
 type D = "E" | "M" | "H";
 

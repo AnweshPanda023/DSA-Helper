@@ -1,4 +1,4 @@
-import type { Pitfall } from "@/data/types";
+import type { Pitfall } from "@/types/dsa";
 import { CodeBlock } from "../ui/code-block";
 import { RichText } from "../ui/rich-text";
 

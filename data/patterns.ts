@@ -1,713 +1,459 @@
-import type { Pattern, PatternId } from "@/types/dsa";
+import type { Pattern, PatternGroup, PatternId, Symptom, TemplateVariant } from "@/types/dsa";
 
 /**
- * Convention for template skeletons:
- *   - A line ending in `# FILL THIS IN: ...` is one of the 2-3 lines that change
- *     from problem to problem. The UI highlights these lines.
- *   - Every other comment explains why the unchanging scaffolding exists.
- *     "Hide Comments (Self-Test)" strips those, but keeps the FILL THIS IN lines.
+ * In template skeletons, a line ending in `# FILL THIS IN: ...` is one that changes
+ * from problem to problem (the UI highlights it). Other comments explain the fixed
+ * scaffolding and are stripped by "Hide Comments".
  */
+export const FILL_MARKER = "FILL THIS IN";
 
-/* ====================================================================== */
-/*  1. Binary Search                                                       */
-/* ====================================================================== */
-const binarySearch: Pattern = {
-  id: "binary-search",
-  name: "Binary Search",
-  tagline: "Halve the search space each step by asking a yes/no question that flips exactly once.",
-  why: "If you can phrase the problem as 'is X good enough?' and the answer is False for small X and True for large X (or the reverse), then there is one boundary and you can find it in O(log n). It works on sorted arrays, but also on any monotonic ANSWER range such as speeds, capacities or days.",
-  watchOut:
-    "Off-by-one on the boundaries. Pick one invariant (here: the answer is always inside [lo, hi]) and never mix `<` with `<=` styles. Use `mid = lo + (hi - lo) // 2` in other languages to avoid overflow.",
-  symptoms: [
-    {
-      id: "bs-sorted",
-      clue: "Sorted array or monotonic search space",
-      keywords: ["sorted", "ascending", "monotonic", "rotated", "find target", "O(log n)", "binary search"],
-    },
-    {
-      id: "bs-min-feasible",
-      clue: "“Smallest capacity / speed / days such that it still works” (binary search on the answer)",
-      keywords: ["minimum", "maximum", "smallest", "largest", "capacity", "speed", "feasible", "can ship", "eating"],
-    },
-    {
-      id: "bs-rotated",
-      clue: "Sorted array that has been rotated, or you must beat O(n)",
-      keywords: ["rotated", "pivot", "minimum in rotated", "O(log n)", "log"],
-    },
-    {
-      id: "bs-matrix",
-      clue: "Sorted matrix, or two sorted arrays and you need the median or kth element",
-      keywords: ["matrix", "2d", "median", "two sorted arrays", "kth"],
-    },
-  ],
-  templates: [
-    {
-      id: "bs-boundary",
-      title: "Find the first True (works for arrays AND answer ranges)",
-      description:
-        "Search for the leftmost value where `feasible` becomes True. Plain 'find target' is the special case `feasible(mid) = nums[mid] >= target`.",
-      skeleton: `def binary_search(lo: int, hi: int) -> int:
-    # Invariant: the answer lies in [lo, hi]. feasible() is False...False True...True.
-    def feasible(mid: int) -> bool:
-        return ...                      # FILL THIS IN: the yes/no question at mid
+export const PATTERN_GROUPS: PatternGroup[] = [
+  { id: "arrays-hashing", name: "Arrays & Hashing", blurb: "Trade memory for speed: remember what you have seen." },
+  { id: "two-pointers", name: "Two Pointers", blurb: "Two indexes move so you never re-check a discarded pair." },
+  { id: "sliding-window", name: "Sliding Window", blurb: "Reuse the overlap between neighbouring subarrays." },
+  { id: "stack", name: "Stack", blurb: "The most recent unfinished thing gets finished first." },
+  { id: "binary-search", name: "Binary Search", blurb: "Halve the space with one yes/no question." },
+  { id: "graphs", name: "Graphs & Grids", blurb: "Nodes, neighbours and a visited set." },
+  { id: "trees-tries", name: "Trees & Tries", blurb: "Recursion on children, or a queue per level." },
+  { id: "heaps", name: "Heaps", blurb: "Always know the smallest or largest right now." },
+  { id: "backtracking", name: "Backtracking", blurb: "Choose, explore, un-choose." },
+  { id: "dp", name: "Dynamic Programming", blurb: "Solve each subproblem once." },
+  { id: "intervals-greedy", name: "Intervals & Greedy", blurb: "Sort first; the sort key is the whole trick." },
+];
 
-    while lo < hi:                      # stop when the range is a single candidate
-        mid = (lo + hi) // 2            # lower middle, so lo < hi guarantees progress
-        if feasible(mid):
-            hi = mid                    # mid might be the answer: keep it
-        else:
-            lo = mid + 1                # mid is too small: discard it
-    return lo                           # FILL THIS IN: map lo back to the answer (or verify it)`,
-      time: "O(log(hi - lo) · cost of feasible)",
-      space: "O(1)",
-    },
-    {
-      id: "bs-classic",
-      title: "Classic: find an exact target in a sorted array",
-      description: "Closed interval [lo, hi] with early exit when the target is found.",
-      skeleton: `def search(nums: list[int], target: int) -> int:
-    lo, hi = 0, len(nums) - 1           # closed interval: both ends are still candidates
-    while lo <= hi:                     # <= because a single element is still a candidate
-        mid = (lo + hi) // 2
-        if nums[mid] == target:         # FILL THIS IN: the "found it" condition
-            return mid
-        if nums[mid] < target:          # FILL THIS IN: which half can be discarded
-            lo = mid + 1                # target must be to the right of mid
-        else:
-            hi = mid - 1                # target must be to the left of mid
-    return -1                           # range is empty: not present`,
-      time: "O(log n)",
-      space: "O(1)",
-    },
-  ],
-  dataStructures: ["dynamic-array"],
-  problems: [
-    "binary-search",
-    "search-a-2d-matrix",
-    "koko-eating-bananas",
-    "find-minimum-in-rotated-sorted-array",
-    "search-in-rotated-sorted-array",
-    "median-of-two-sorted-arrays",
-  ],
-};
+const s = (id: string, clue: string, ...keywords: string[]): Symptom => ({ id, clue, keywords });
+const t = (
+  id: string,
+  title: string,
+  description: string,
+  time: string,
+  space: string,
+  skeleton: string,
+): TemplateVariant => ({ id, title, description, time, space, skeleton });
 
-/* ====================================================================== */
-/*  2. Sliding Window                                                      */
-/* ====================================================================== */
-const slidingWindow: Pattern = {
-  id: "sliding-window",
-  name: "Sliding Window",
-  tagline: "Keep a window [left, right] over a contiguous range, expanding right and shrinking left.",
-  why: "Brute force re-examines overlapping subarrays. A window reuses the work: add the new right element, remove the old left one, and maintain a running summary (sum, counts, set). Every index enters and leaves the window at most once, so the whole pass is O(n).",
-  watchOut:
-    "The shrink condition must be a `while`, not an `if`, because one new element can force several removals. Update the answer at the right moment: after the window is valid for 'longest', and inside the shrink loop for 'shortest'.",
-  symptoms: [
-    {
-      id: "sw-contiguous",
-      clue: "Contiguous subarray / substring + longest, shortest, or sum",
-      keywords: ["subarray", "substring", "contiguous", "longest", "shortest", "sum", "window", "at most k", "k distinct"],
-    },
-    {
-      id: "sw-no-repeat",
-      clue: "“Longest substring with no repeats / at most K distinct / after K replacements”",
-      keywords: ["no repeating", "distinct", "replacement", "at most", "unique characters"],
-    },
-    {
-      id: "sw-min-cover",
-      clue: "“Smallest window that contains all of …”",
-      keywords: ["minimum window", "contains all", "cover", "permutation in string", "anagram in string"],
-    },
-    {
-      id: "sw-fixed",
-      clue: "Fixed-size window of K elements (max average, max in each window)",
-      keywords: ["size k", "every k", "fixed", "average of k", "window maximum"],
-    },
-  ],
-  templates: [
-    {
-      id: "sw-variable",
-      title: "Variable window: longest valid",
-      description: "Expand right every step; shrink left while the window is invalid; record the best valid length.",
-      skeleton: `def longest_valid_window(s: list) -> int:
-    left = 0
+export const PATTERNS: Pattern[] = [
+  /* ------------------------------ Arrays & Hashing ------------------------------ */
+  {
+    id: "frequency-map",
+    group: "arrays-hashing",
+    name: "Frequency Map",
+    description: "Count how often each thing appears, then answer questions from the counts instead of rescanning the input.",
+    whenToUse: ["Anagrams or “same letters”", "Most / least frequent item", "Group items that share a signature"],
+    tip: "Same counts = same thing.",
+    tricks: ["`Counter(a) == Counter(b)` is a full anagram check.", "Group anagrams by `tuple(sorted(word))` or a 26-slot count tuple.", "For top-K frequent, bucket by count to get O(n)."],
+    watchOut: "Lists and dicts can't be dictionary keys. Convert to a tuple or string first.",
+    symptoms: [
+      s("fm-anagram", "Anagrams, same characters, or grouping by composition", "anagram", "group", "letters", "permutation of"),
+      s("fm-count", "“Most frequent”, “appears more than”, or counting occurrences", "frequency", "count", "majority", "occurrences"),
+    ],
+    templates: [
+      t("fm-group", "Group by signature", "Build one key per item so equal items collide.", "O(n · k)", "O(n · k)", `from collections import defaultdict
+
+def group_by_signature(items: list[str]) -> list[list[str]]:
+    groups = defaultdict(list)              # signature -> members
+    for item in items:
+        key = "".join(sorted(item))         # FILL THIS IN: what makes two items "the same"
+        groups[key].append(item)            # FILL THIS IN: what to store (item, index, count)
+    return list(groups.values())`),
+    ],
+    dataStructures: ["hash-map"],
+    problems: ["valid-anagram", "group-anagrams", "top-k-frequent-elements"],
+  },
+  {
+    id: "prefix-sum",
+    group: "arrays-hashing",
+    name: "Prefix Sum",
+    description: "Keep a running total. The sum of any slice is one total minus an earlier one, so you never add the same numbers twice.",
+    whenToUse: ["Many range-sum queries", "Count subarrays with sum K (negatives allowed)", "Product or sum of everything except self"],
+    tip: "Slice sum = now − before.",
+    tricks: ["Seed the map with `{0: 1}` so slices starting at index 0 count.", "Look up `running - k` BEFORE adding the current total.", "Use a left pass and a right pass for “except self”."],
+    watchOut: "Sliding window breaks when negatives are allowed. Use a prefix sum plus hash map instead.",
+    symptoms: [
+      s("ps-k", "Count subarrays whose sum equals K", "subarray sum", "equals k", "negative numbers", "prefix"),
+      s("ps-range", "Repeated range-sum queries, or “product except self”", "range sum", "query", "except self", "running total"),
+    ],
+    templates: [
+      t("ps-count", "Count subarrays with a target sum", "A hash map of earlier totals finds every valid start in O(1).", "O(n)", "O(n)", `def count_subarrays(nums: list[int], k: int) -> int:
+    seen = {0: 1}                           # total -> how many times it occurred
+    running = total = 0
+    for x in nums:
+        running += x                        # FILL THIS IN: what accumulates (sum, xor, parity)
+        total += seen.get(running - k, 0)   # FILL THIS IN: which earlier total completes a match
+        seen[running] = seen.get(running, 0) + 1
+    return total`),
+    ],
+    dataStructures: ["hash-map", "dynamic-array"],
+    problems: ["product-of-array-except-self"],
+  },
+  {
+    id: "hash-set",
+    group: "arrays-hashing",
+    name: "Hash Set O(1) Lookup",
+    description: "Put values in a set so “have I seen this?” costs O(1) instead of a linear scan.",
+    whenToUse: ["Detect duplicates", "Check membership inside a loop", "Find sequence starts"],
+    tip: "Asking “is it there?” twice? Make a set.",
+    tricks: ["`len(set(nums)) != len(nums)` detects duplicates.", "Start counting a run only when `x - 1` is missing.", "For pairs, check the complement before adding."],
+    watchOut: "A set loses order and duplicates. If you need indexes or counts, use a dict.",
+    symptoms: [
+      s("hs-dup", "Duplicates, “seen before”, or O(1) membership", "duplicate", "seen", "unique", "contains"),
+      s("hs-seq", "Longest consecutive run in an unsorted array, in O(n)", "consecutive", "sequence", "unsorted"),
+    ],
+    templates: [
+      t("hs-run", "Only start from sequence heads", "Each number is visited by one inner walk, so the total stays linear.", "O(n)", "O(n)", `def longest_chain(nums: list[int]) -> int:
+    values = set(nums)
     best = 0
-    state = {}                              # FILL THIS IN: what the window tracks (counts, set, sum)
+    for x in values:
+        if x - 1 not in values:             # FILL THIS IN: how to recognise the START of a chain
+            end = x
+            while end + 1 in values:        # FILL THIS IN: how to step to the next link
+                end += 1
+            best = max(best, end - x + 1)
+    return best`),
+    ],
+    dataStructures: ["hash-map"],
+    problems: ["contains-duplicate", "two-sum", "longest-consecutive-sequence"],
+  },
 
-    for right, x in enumerate(s):
-        state[x] = state.get(x, 0) + 1      # FILL THIS IN: add s[right] to the state
-
-        while not is_valid(state):          # FILL THIS IN: the validity rule (e.g. max count <= limit)
-            state[s[left]] -= 1             # remove the leftmost element from the state
-            left += 1                       # ...and shrink the window
-
-        best = max(best, right - left + 1)  # window [left, right] is valid here
-    return best`,
-      time: "O(n)",
-      space: "O(window state)",
-    },
-    {
-      id: "sw-shortest",
-      title: "Variable window: shortest that satisfies a condition",
-      description: "Expand until the condition holds, then shrink as far as possible while it still holds, recording each time.",
-      skeleton: `def shortest_valid_window(s: list, target) -> int:
-    left = 0
-    best = float("inf")
-    state = {}                              # FILL THIS IN: running sum / need-counts
-
-    for right, x in enumerate(s):
-        state[x] = state.get(x, 0) + 1      # FILL THIS IN: add s[right]
-
-        while satisfies(state, target):     # FILL THIS IN: the window is "good enough"
-            best = min(best, right - left + 1)   # record BEFORE shrinking
-            state[s[left]] -= 1             # remove s[left] from the state
-            left += 1
-    return 0 if best == float("inf") else best`,
-      time: "O(n)",
-      space: "O(window state)",
-    },
-  ],
-  dataStructures: ["dynamic-array", "hash-map", "queue-deque"],
-  problems: [
-    "best-time-to-buy-and-sell-stock",
-    "longest-substring-without-repeating-characters",
-    "longest-repeating-character-replacement",
-    "permutation-in-string",
-    "minimum-window-substring",
-    "sliding-window-maximum",
-  ],
-};
-
-/* ====================================================================== */
-/*  3. Two Pointers                                                        */
-/* ====================================================================== */
-const twoPointers: Pattern = {
-  id: "two-pointers",
-  name: "Two Pointers",
-  tagline: "Two indexes walk the array; each comparison lets you safely discard one candidate.",
-  why: "In a sorted array, comparing the two ends tells you which pointer to move: too small means move the left (larger) side, too big means move the right. Each step eliminates a whole row of impossible pairs, turning O(n²) into O(n). For palindromes the pointers mirror each other from the outside in.",
-  watchOut:
-    "Sort first if the problem allows it (but remember sorting costs O(n log n) and loses original indices). For 3Sum-style problems, skip duplicates for BOTH the anchor and the pointers or you'll return repeated triplets.",
-  symptoms: [
-    {
-      id: "tp-pairs",
-      clue: "Pairs / triplets in a sorted array, or a palindrome",
-      keywords: ["pair", "triplet", "two sum", "3sum", "sorted", "target sum", "closest sum"],
-    },
-    {
-      id: "tp-palindrome",
-      clue: "Palindrome check, or compare / mirror both ends",
-      keywords: ["palindrome", "reverse", "both ends", "symmetric", "valid palindrome"],
-    },
-    {
-      id: "tp-inplace",
-      clue: "In-place rewrite with O(1) space: remove duplicates, move zeros, partition",
-      keywords: ["in place", "remove duplicates", "move zeroes", "partition", "O(1) space", "dutch flag"],
-    },
-    {
-      id: "tp-area",
-      clue: "Maximise area or water between two bars, moving the limiting side",
-      keywords: ["container", "water", "area", "trap", "height", "two bars"],
-    },
-  ],
-  templates: [
-    {
-      id: "tp-opposite",
-      title: "Opposite ends (sorted array, pair search)",
-      description: "Start at both ends and move inward based on how the current pair compares to the goal.",
-      skeleton: `def two_pointer_pairs(nums: list[int], target: int) -> list[int]:
-    nums.sort()                             # only needed if the input is not already sorted
-    l, r = 0, len(nums) - 1
-
+  /* -------------------------------- Two Pointers -------------------------------- */
+  {
+    id: "opposite-ends",
+    group: "two-pointers",
+    name: "Opposite Ends",
+    description: "Start one pointer at each end and move inward. Each comparison proves one end can never be part of the answer.",
+    whenToUse: ["Pairs or triplets in a sorted array", "Palindrome checks", "Maximise area between two bars"],
+    tip: "Too small? Move left up. Too big? Move right down.",
+    tricks: ["For 3Sum, fix one value and run two pointers on the rest.", "Skip equal neighbours to avoid duplicate answers.", "For water/area, always move the shorter side."],
+    watchOut: "Pair-sum pointer moves only work when the array is sorted, and sorting loses original indexes.",
+    symptoms: [
+      s("tp-pairs", "Pairs / triplets in a sorted array, or a palindrome", "pair", "triplet", "3sum", "sorted", "palindrome"),
+      s("tp-area", "Maximise area or water between two bars", "container", "water", "area", "height"),
+    ],
+    templates: [
+      t("tp-opposite", "Converging pointers", "Move inward based on how the current pair compares to the goal.", "O(n)", "O(1)", `def two_pointer_pairs(nums: list[int], target: int) -> list[int]:
+    l, r = 0, len(nums) - 1                 # nums must be sorted
     while l < r:
-        current = nums[l] + nums[r]         # FILL THIS IN: the value of the current pair
+        current = nums[l] + nums[r]         # FILL THIS IN: the value of this pair
         if current == target:               # FILL THIS IN: the goal condition
             return [l, r]
         if current < target:                # FILL THIS IN: which side must move to improve
-            l += 1                          # sum too small -> only a bigger left value can help
+            l += 1
         else:
-            r -= 1                          # sum too big -> only a smaller right value can help
-    return []`,
-      time: "O(n) after sorting",
-      space: "O(1)",
-    },
-    {
-      id: "tp-same-direction",
-      title: "Same direction: read / write pointers (in-place filter)",
-      description: "`read` scans every element; `write` marks where the next kept element goes.",
-      skeleton: `def filter_in_place(nums: list[int]) -> int:
-    write = 0                               # next slot to receive a kept element
-    for read in range(len(nums)):
-        if keep(nums[read]):                # FILL THIS IN: condition for keeping nums[read]
-            nums[write] = nums[read]        # FILL THIS IN: what gets written (or swapped)
-            write += 1
-    return write                            # new logical length: nums[:write] is the result`,
-      time: "O(n)",
-      space: "O(1)",
-    },
-  ],
-  dataStructures: ["dynamic-array"],
-  problems: [
-    "valid-palindrome",
-    "two-sum-ii-input-array-is-sorted",
-    "3sum",
-    "container-with-most-water",
-    "trapping-rain-water",
-  ],
-};
+            r -= 1
+    return []`),
+    ],
+    dataStructures: ["dynamic-array"],
+    problems: ["valid-palindrome", "two-sum-ii-input-array-is-sorted", "3sum", "container-with-most-water", "trapping-rain-water"],
+  },
+  {
+    id: "fast-slow",
+    group: "two-pointers",
+    name: "Fast & Slow Pointers",
+    description: "One pointer takes one step, the other two. In a loop they collide; in a straight list the slow one ends in the middle.",
+    whenToUse: ["Cycle detection", "Find the middle node", "Find where a cycle begins"],
+    tip: "Tortoise and hare: if they meet, it loops.",
+    tricks: ["To find the cycle start, reset one pointer to head and step both by one.", "Arrays with values in [1, n] behave like linked lists (find the duplicate).", "For k-th from the end, give one pointer a k-step head start."],
+    watchOut: "Check `fast and fast.next` before jumping two steps.",
+    symptoms: [
+      s("fs-cycle", "Detect a cycle in a linked list or number sequence", "cycle", "loop", "happy number", "duplicate number"),
+      s("fs-middle", "Find the middle or k-th from the end in one pass", "middle", "one pass", "kth from end", "linked list"),
+    ],
+    templates: [
+      t("fs-cycle", "Detect and locate a cycle", "Phase one finds a meeting point; phase two finds the entrance.", "O(n)", "O(1)", `def cycle_start(head):
+    slow = fast = head                      # FILL THIS IN: the starting node or value
+    while fast and fast.next:
+        slow = slow.next                    # FILL THIS IN: what "one step" means here
+        fast = fast.next.next               # two steps
+        if slow is fast:
+            slow = head
+            while slow is not fast:         # equal speeds now meet at the entrance
+                slow, fast = slow.next, fast.next
+            return slow                     # FILL THIS IN: what to return (node, value, True)
+    return None`),
+    ],
+    dataStructures: ["linked-list"],
+    problems: ["linked-list-cycle", "find-the-duplicate-number", "happy-number", "reorder-list"],
+  },
 
-/* ====================================================================== */
-/*  4. Stack / Monotonic Stack                                             */
-/* ====================================================================== */
-const stackPattern: Pattern = {
-  id: "stack",
-  name: "Stack / Monotonic Stack",
-  tagline: "Remember unresolved items; the next arrival resolves the most recent ones first.",
-  why: "Nested structures (brackets, expressions, recursion) resolve in last-in-first-out order, which is exactly what a stack does. A monotonic stack keeps unresolved indices sorted by value; a new element that breaks the order is the answer ('next greater', 'next smaller') for every element it pops. Each index is pushed once and popped once: O(n).",
-  watchOut:
-    "Decide first what the stack stores (indices vs values) and which direction it is monotonic. Choose `<` or `<=` deliberately when duplicates exist, and remember to flush leftovers at the end (often with a sentinel).",
-  symptoms: [
-    {
-      id: "st-next",
-      clue: "Next greater / smaller element, or nested brackets",
-      keywords: ["next greater", "next smaller", "warmer", "daily temperatures", "stock span", "previous smaller"],
-    },
-    {
-      id: "st-brackets",
-      clue: "Nested brackets, matching pairs, or evaluating an expression",
-      keywords: ["parentheses", "brackets", "balanced", "valid", "nested", "reverse polish", "expression"],
-    },
-    {
-      id: "st-histogram",
-      clue: "Largest rectangle / area bounded by nearest smaller bars",
-      keywords: ["histogram", "rectangle", "nearest smaller", "bar", "area"],
-    },
-    {
-      id: "st-undo",
-      clue: "Undo / backspace / simulate recursion without recursion",
-      keywords: ["undo", "backspace", "simulate", "iterative dfs", "min stack", "decode string"],
-    },
-  ],
-  templates: [
-    {
-      id: "st-monotonic",
-      title: "Monotonic stack: next greater element",
-      description: "Stack of indices still waiting for an answer. When a new value beats the top, the top is resolved.",
-      skeleton: `def next_greater(nums: list[int]) -> list[int]:
-    result = [-1] * len(nums)               # FILL THIS IN: default answer for unresolved items
-    stack: list[int] = []                   # indices waiting for their answer, values decreasing
+  /* ------------------------------- Sliding Window ------------------------------- */
+  {
+    id: "fixed-window",
+    group: "sliding-window",
+    name: "Fixed-Size Window",
+    description: "The window is always K wide. Each step adds the new element and removes the one that fell off.",
+    whenToUse: ["Every subarray of size K", "Max average or sum of K items", "Permutation / anagram inside a string"],
+    tip: "One in, one out.",
+    tricks: ["Start recording once `right >= k - 1`.", "Compare two 26-slot count arrays for anagram windows.", "For the maximum of each window, use a monotonic deque."],
+    watchOut: "Remove `items[right - k]`, not `items[right - k + 1]`.",
+    symptoms: [s("fw-k", "Fixed-size window of K elements", "size k", "every k", "average of k", "permutation in string", "window maximum")],
+    templates: [
+      t("fw-basic", "Slide a window of width k", "Maintain a running summary of exactly k items.", "O(n)", "O(1)", `def best_window(nums: list[int], k: int) -> int:
+    window = 0                              # running summary of the current k items
+    best = float("-inf")
+    for right, x in enumerate(nums):
+        window += x                         # FILL THIS IN: add the entering element
+        if right >= k:
+            window -= nums[right - k]       # FILL THIS IN: remove the leaving element
+        if right >= k - 1:
+            best = max(best, window)        # FILL THIS IN: what to record for a full window
+    return best`),
+    ],
+    dataStructures: ["dynamic-array", "queue-deque"],
+    problems: ["permutation-in-string", "sliding-window-maximum"],
+  },
+  {
+    id: "variable-window",
+    group: "sliding-window",
+    name: "Variable Shrink / Expand",
+    description: "Grow the window on the right. When it breaks a rule, shrink from the left until it is legal again.",
+    whenToUse: ["Longest substring under a constraint", "Shortest subarray reaching a target", "At most K distinct items"],
+    tip: "Expand to explore, shrink to repair.",
+    tricks: ["Longest: record after the `while` loop.", "Shortest: record inside the `while` loop.", "Exactly K = atMost(K) − atMost(K − 1)."],
+    watchOut: "Shrink with `while`, not `if`: one new element can require several removals.",
+    symptoms: [
+      s("vw-contiguous", "Contiguous subarray / substring + longest, shortest, or sum", "subarray", "substring", "contiguous", "longest", "shortest", "sum"),
+      s("vw-distinct", "No repeats, at most K distinct, or smallest window containing all", "distinct", "repeating", "at most", "minimum window", "replacement"),
+    ],
+    templates: [
+      t("vw-longest", "Longest valid window", "Shrink while invalid, then record.", "O(n)", "O(k)", `def longest_valid(s: str) -> int:
+    left = best = 0
+    state: dict[str, int] = {}              # FILL THIS IN: what the window tracks
+    for right, ch in enumerate(s):
+        state[ch] = state.get(ch, 0) + 1
+        while state[ch] > 1:                # FILL THIS IN: when the window is INVALID
+            state[s[left]] -= 1
+            left += 1
+        best = max(best, right - left + 1)
+    return best`),
+      t("vw-shortest", "Shortest window that satisfies", "Record while valid, then keep shrinking.", "O(n)", "O(1)", `def shortest_reaching(nums: list[int], target: int) -> int:
+    left = total = 0
+    best = float("inf")
+    for right, x in enumerate(nums):
+        total += x                          # FILL THIS IN: add the entering element
+        while total >= target:              # FILL THIS IN: when the window is GOOD ENOUGH
+            best = min(best, right - left + 1)
+            total -= nums[left]             # FILL THIS IN: remove the leaving element
+            left += 1
+    return 0 if best == float("inf") else best`),
+    ],
+    dataStructures: ["dynamic-array", "hash-map"],
+    problems: ["longest-substring-without-repeating-characters", "longest-repeating-character-replacement", "minimum-window-substring", "best-time-to-buy-and-sell-stock"],
+  },
 
-    for i, x in enumerate(nums):
-        while stack and nums[stack[-1]] < x:  # FILL THIS IN: the "x resolves the top" rule (< vs >, <= vs <)
-            j = stack.pop()
-            result[j] = x                   # FILL THIS IN: record the answer for j (value or i - j)
-        stack.append(i)                     # i must wait for its own answer
-    return result`,
-      time: "O(n)",
-      space: "O(n)",
-    },
-    {
-      id: "st-brackets",
-      title: "Matching pairs with a stack",
-      description: "Push openers; each closer must match the most recent opener.",
-      skeleton: `def is_balanced(s: str) -> bool:
-    pairs = {")": "(", "]": "[", "}": "{"}  # FILL THIS IN: closer -> opener map
+  /* ------------------------------------ Stack ----------------------------------- */
+  {
+    id: "matching-brackets",
+    group: "stack",
+    name: "Matching Brackets",
+    description: "Push every opener. Each closer must match the opener on top, which is the most recent unfinished one.",
+    whenToUse: ["Validate nested brackets or tags", "Evaluate expressions", "Decode nested strings"],
+    tip: "Last opened, first closed.",
+    tricks: ["Map closer → opener for a three-line check.", "In Reverse Polish Notation, the first pop is the RIGHT operand.", "Min Stack: store `(value, min_so_far)` pairs."],
+    watchOut: "Return `not stack` at the end: leftover openers are invalid.",
+    symptoms: [s("mb-nested", "Nested brackets, matching pairs, or evaluating an expression", "parentheses", "brackets", "balanced", "nested", "polish", "decode")],
+    templates: [
+      t("mb-valid", "Match openers and closers", "Each closer consumes exactly one opener.", "O(n)", "O(n)", `def is_balanced(s: str) -> bool:
+    pairs = {")": "(", "]": "[", "}": "{"}  # FILL THIS IN: closer -> opener
     stack: list[str] = []
-
     for ch in s:
-        if ch in pairs:                     # a closer must match the latest opener
+        if ch in pairs:
             if not stack or stack.pop() != pairs[ch]:
                 return False
         else:
-            stack.append(ch)                # FILL THIS IN: what to push for non-closers
-    return not stack                        # leftover openers mean unbalanced`,
-      time: "O(n)",
-      space: "O(n)",
-    },
-  ],
-  dataStructures: ["stack", "dynamic-array"],
-  problems: [
-    "valid-parentheses",
-    "min-stack",
-    "evaluate-reverse-polish-notation",
-    "daily-temperatures",
-    "car-fleet",
-    "largest-rectangle-in-histogram",
-  ],
-};
+            stack.append(ch)                # FILL THIS IN: what to push for everything else
+    return not stack`),
+    ],
+    dataStructures: ["stack"],
+    problems: ["valid-parentheses", "min-stack", "evaluate-reverse-polish-notation", "generate-parentheses"],
+  },
+  {
+    id: "monotonic-stack",
+    group: "stack",
+    name: "Monotonic Stack",
+    description: "Keep indexes still waiting for an answer, sorted by value. A new element that breaks the order answers everyone it pops.",
+    whenToUse: ["Next greater or smaller element", "Days until a warmer temperature", "Largest rectangle in a histogram"],
+    tip: "Popping = “I found your answer”.",
+    tricks: ["Store indexes, not values, so you can compute distances.", "Decreasing stack finds next GREATER; increasing finds next SMALLER.", "Append a 0 sentinel to flush a histogram stack."],
+    watchOut: "`<` versus `<=` decides how equal values behave.",
+    symptoms: [
+      s("ms-next", "Next greater / smaller element, or nested brackets", "next greater", "next smaller", "warmer", "stock span"),
+      s("ms-hist", "Largest rectangle bounded by the nearest smaller bars", "histogram", "rectangle", "nearest smaller"),
+    ],
+    templates: [
+      t("ms-next", "Next greater element", "Each index is pushed once and popped once.", "O(n)", "O(n)", `def next_greater(nums: list[int]) -> list[int]:
+    result = [-1] * len(nums)               # FILL THIS IN: default for "no answer"
+    stack: list[int] = []                   # indexes waiting, values decreasing
+    for i, x in enumerate(nums):
+        while stack and nums[stack[-1]] < x:    # FILL THIS IN: when x resolves the top
+            j = stack.pop()
+            result[j] = x                   # FILL THIS IN: record value x, or distance i - j
+        stack.append(i)
+    return result`),
+    ],
+    dataStructures: ["stack"],
+    problems: ["daily-temperatures", "car-fleet", "largest-rectangle-in-histogram"],
+  },
 
-/* ====================================================================== */
-/*  5. Heap / Priority Queue                                               */
-/* ====================================================================== */
-const heapPattern: Pattern = {
-  id: "heap",
-  name: "Heap / Priority Queue",
-  tagline: "Repeatedly grab the best item, or keep only the best K, without sorting everything.",
-  why: "Sorting costs O(n log n) and gives you more than you need. A heap of size K gives the top K in O(n log K), and handles streams where data keeps arriving. Merging K sorted sources works because only the K current heads can be the next smallest.",
-  watchOut:
-    "`heapq` is a min-heap, so negate values for a max-heap. For top K LARGEST, use a MIN-heap of size K (the root is the weakest of the strong). Tie-breaking with non-comparable payloads needs an index in the tuple.",
-  symptoms: [
-    {
-      id: "hp-topk",
-      clue: "Top K / Kth largest / merge K sorted",
-      keywords: ["top k", "k most frequent", "k closest", "k largest", "k smallest", "frequent"],
-    },
-    {
-      id: "hp-kth",
-      clue: "Kth largest / smallest element (static or streaming)",
-      keywords: ["kth largest", "kth smallest", "stream", "running", "nth"],
-    },
-    {
-      id: "hp-merge",
-      clue: "Merge K sorted lists / arrays",
-      keywords: ["merge k", "k sorted", "sorted lists", "smallest range"],
-    },
-    {
-      id: "hp-schedule",
-      clue: "Always process the most urgent / cheapest / largest next (scheduling, simulations, median of stream)",
-      keywords: ["schedule", "cooldown", "median", "two heaps", "priority", "greedy", "stones", "dijkstra"],
-    },
-  ],
-  templates: [
-    {
-      id: "hp-topk",
-      title: "Top K with a bounded heap",
-      description: "Keep a min-heap of size K. Whatever survives is the K best, and heap[0] is the Kth best.",
-      skeleton: `import heapq
+  /* -------------------------------- Binary Search ------------------------------- */
+  {
+    id: "binary-search-classic",
+    group: "binary-search",
+    name: "Classic Sorted Search",
+    description: "Look at the middle of a sorted range and throw away the half that cannot contain the target.",
+    whenToUse: ["Sorted array lookup", "Rotated sorted array", "Sorted 2D matrix"],
+    tip: "Sorted + find = halve.",
+    tricks: ["Closed range `[lo, hi]` pairs with `while lo <= hi`.", "In a rotated array, one half is always sorted: check which.", "Treat an m×n sorted matrix as one array using `divmod(mid, n)`."],
+    watchOut: "`lo = mid` without `+ 1` can loop forever.",
+    symptoms: [
+      s("bs-sorted", "Sorted array or monotonic search space", "sorted", "ascending", "monotonic", "find target", "log n"),
+      s("bs-rotated", "Rotated sorted array, or a sorted matrix", "rotated", "matrix", "pivot"),
+    ],
+    templates: [
+      t("bs-exact", "Find an exact target", "Closed interval with early exit.", "O(log n)", "O(1)", `def search(nums: list[int], target: int) -> int:
+    lo, hi = 0, len(nums) - 1               # both ends are still candidates
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        if nums[mid] == target:             # FILL THIS IN: the "found it" condition
+            return mid
+        if nums[mid] < target:              # FILL THIS IN: which half to discard
+            lo = mid + 1
+        else:
+            hi = mid - 1
+    return -1`),
+    ],
+    dataStructures: ["dynamic-array"],
+    problems: ["binary-search", "search-a-2d-matrix", "find-minimum-in-rotated-sorted-array", "search-in-rotated-sorted-array"],
+  },
+  {
+    id: "binary-search-answer",
+    group: "binary-search",
+    name: "Binary Search on the Answer",
+    description: "Don't search the input; search the range of possible answers. Test one guess, then discard everything on the wrong side.",
+    whenToUse: ["Smallest speed / capacity that works", "Minimise the maximum", "A guess is easy to verify"],
+    tip: "Can't compute it? Guess it and check.",
+    tricks: ["Write `feasible(x)` first; the search itself never changes.", "`lo` = smallest sensible answer, `hi` = one that surely works.", "Ceiling division: `(a + b - 1) // b`."],
+    watchOut: "`feasible` must flip exactly once from False to True, or binary search is invalid.",
+    symptoms: [s("bsa-min", "Smallest capacity / speed / days such that it still works", "minimum", "capacity", "speed", "within h hours", "minimise maximum")],
+    templates: [
+      t("bsa-first", "First feasible value", "Find the leftmost True.", "O(n log R)", "O(1)", `def smallest_feasible(piles: list[int], h: int) -> int:
+    def feasible(speed: int) -> bool:
+        return sum((p + speed - 1) // speed for p in piles) <= h   # FILL THIS IN: is this guess good enough?
 
-def top_k(items: list, k: int) -> list:
-    heap: list = []                         # min-heap holding the best k seen so far
+    lo, hi = 1, max(piles)                  # FILL THIS IN: answer range
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if feasible(mid):
+            hi = mid                        # mid works: keep it
+        else:
+            lo = mid + 1                    # mid fails: discard it
+    return lo`),
+    ],
+    dataStructures: ["dynamic-array"],
+    problems: ["koko-eating-bananas", "median-of-two-sorted-arrays"],
+  },
 
-    for item in items:
-        heapq.heappush(heap, score(item))   # FILL THIS IN: push (score, item); negate score for "smallest"
-        if len(heap) > k:
-            heapq.heappop(heap)             # evict the WORST of the best -> size stays k
-    return heap                             # FILL THIS IN: unpack (score, item) pairs or return heap[0]`,
-      time: "O(n log k)",
-      space: "O(k)",
-    },
-    {
-      id: "hp-merge",
-      title: "Merge K sorted sequences / Dijkstra-style frontier",
-      description: "The heap always contains the current head of each source; popping gives the next global item.",
-      skeleton: `import heapq
-
-def merge_k(sources: list[list[int]]) -> list[int]:
-    heap = []
-    for i, src in enumerate(sources):
-        if src:
-            heapq.heappush(heap, (src[0], i, 0))   # FILL THIS IN: (priority, source id, position)
-
-    out: list[int] = []
-    while heap:
-        value, i, j = heapq.heappop(heap)          # globally smallest remaining
-        out.append(value)
-        if j + 1 < len(sources[i]):                # FILL THIS IN: the next item from the same source
-            heapq.heappush(heap, (sources[i][j + 1], i, j + 1))
-    return out`,
-      time: "O(N log K)",
-      space: "O(K)",
-    },
-  ],
-  dataStructures: ["heap", "hash-map"],
-  problems: [
-    "kth-largest-element-in-a-stream",
-    "last-stone-weight",
-    "k-closest-points-to-origin",
-    "kth-largest-element-in-an-array",
-    "task-scheduler",
-    "find-median-from-data-stream",
-  ],
-};
-
-/* ====================================================================== */
-/*  6. Backtracking                                                        */
-/* ====================================================================== */
-const backtracking: Pattern = {
-  id: "backtracking",
-  name: "Backtracking",
-  tagline: "Build a solution one choice at a time; undo the choice and try the next.",
-  why: "When you must list ALL combinations, permutations or subsets, you are walking a decision tree: at each level you choose one option, recurse, then un-choose. Constraints let you prune whole branches early, so you only visit valid partial solutions.",
-  watchOut:
-    "Append a COPY of the path (`path[:]`) when saving a result, and always undo the choice (`path.pop()`) after recursing. For combinations, pass a `start` index to avoid re-using earlier items and producing duplicate orderings. Sort first and skip equal neighbours to avoid duplicate results.",
-  symptoms: [
-    {
-      id: "bt-all",
-      clue: "All combinations, permutations, or subsets",
-      keywords: ["all possible", "combinations", "permutations", "subsets", "power set", "generate", "enumerate", "list all"],
-    },
-    {
-      id: "bt-constraints",
-      clue: "Place things under constraints (N-Queens, Sudoku, word search on a grid)",
-      keywords: ["n-queens", "sudoku", "word search", "place", "valid board", "grid path"],
-    },
-    {
-      id: "bt-partition",
-      clue: "Split / partition a string or array into valid pieces",
-      keywords: ["partition", "palindrome partitioning", "split", "restore ip", "letter combinations"],
-    },
-    {
-      id: "bt-target",
-      clue: "Pick items that add up to a target (with or without reuse)",
-      keywords: ["combination sum", "target", "add up", "reuse", "unlimited"],
-    },
-  ],
-  templates: [
-    {
-      id: "bt-combinations",
-      title: "Combinations / subsets (choose from a start index)",
-      description: "Each call decides which element to add next; `start` prevents re-ordering duplicates.",
-      skeleton: `def backtrack_combinations(nums: list[int]) -> list[list[int]]:
-    result: list[list[int]] = []
-    path: list[int] = []
-
-    def dfs(start: int) -> None:
-        if is_solution(path):               # FILL THIS IN: when is path a complete answer?
-            result.append(path[:])          # save a COPY, since path keeps mutating
-            # (return here if answers cannot be extended further)
-
-        for i in range(start, len(nums)):
-            if not is_allowed(i, path):     # FILL THIS IN: prune (duplicates, over target, ...)
-                continue
-            path.append(nums[i])            # choose
-            dfs(i + 1)                      # FILL THIS IN: i + 1 = no reuse, i = reuse allowed
-            path.pop()                      # un-choose (backtrack)
-
-    dfs(0)
-    return result`,
-      time: "O(2^n · n) for subsets",
-      space: "O(n) recursion",
-    },
-    {
-      id: "bt-permutations",
-      title: "Permutations (use a visited array)",
-      description: "At every position try every unused element.",
-      skeleton: `def backtrack_permutations(nums: list[int]) -> list[list[int]]:
-    result: list[list[int]] = []
-    path: list[int] = []
-    used = [False] * len(nums)
-
-    def dfs() -> None:
-        if len(path) == len(nums):          # FILL THIS IN: completion rule
-            result.append(path[:])
-            return
-        for i in range(len(nums)):
-            if used[i] or is_duplicate_branch(i):   # FILL THIS IN: extra pruning (e.g. skip equal neighbours after sorting)
-                continue                    # already placed in this permutation
-            used[i] = True                  # choose
-            path.append(nums[i])
-            dfs()
-            path.pop()                      # un-choose
-            used[i] = False
-
-    dfs()
-    return result`,
-      time: "O(n! · n)",
-      space: "O(n)",
-    },
-  ],
-  dataStructures: ["dynamic-array", "hash-map"],
-  problems: [
-    "subsets",
-    "combination-sum",
-    "permutations",
-    "subsets-ii",
-    "word-search",
-    "palindrome-partitioning",
-    "n-queens",
-  ],
-};
-
-/* ====================================================================== */
-/*  7. BFS                                                                 */
-/* ====================================================================== */
-const bfs: Pattern = {
-  id: "bfs",
-  name: "BFS (Breadth-First Search)",
-  tagline: "Explore layer by layer; the first time you reach a node is the shortest way there.",
-  why: "BFS visits nodes in order of distance from the start. In an unweighted graph or grid, the first arrival at the target is automatically the shortest path, and level-by-level processing gives you level-order traversals and 'minutes until everything rots' simulations.",
-  watchOut:
-    "Mark nodes visited when you ENQUEUE them, not when you dequeue them, or the same cell gets queued many times. Use `deque.popleft()` (O(1)), never `list.pop(0)`. For several starting points (rotting oranges), push all of them in before the loop starts.",
-  symptoms: [
-    {
-      id: "bfs-shortest",
-      clue: "Shortest path in an unweighted grid / graph",
-      keywords: ["shortest path", "minimum steps", "fewest moves", "unweighted", "maze", "word ladder", "shortest"],
-    },
-    {
-      id: "bfs-level",
-      clue: "Level-order traversal or “per depth” answers in a tree",
-      keywords: ["level order", "by level", "right side view", "zigzag", "depth", "layer"],
-    },
-    {
-      id: "bfs-multi",
-      clue: "Spreads from several sources at once (rot, fire, distance to nearest gate)",
-      keywords: ["multi-source", "rotting", "spreads", "nearest", "walls and gates", "minutes", "simultaneously"],
-    },
-    {
-      id: "bfs-transform",
-      clue: "Minimum transformations between states (word ladder, lock combinations)",
-      keywords: ["transform", "word ladder", "lock", "state", "minimum mutations", "one letter"],
-    },
-  ],
-  templates: [
-    {
-      id: "bfs-levels",
-      title: "BFS by level (distance counted per layer)",
-      description: "Process exactly one layer per outer iteration; the layer counter is the shortest distance.",
-      skeleton: `from collections import deque
-
-def bfs(start, goal) -> int:
-    queue = deque([start])                  # FILL THIS IN: one start, or ALL sources for multi-source BFS
-    seen = {start}                          # mark on ENQUEUE
-    steps = 0
-
-    while queue:
-        for _ in range(len(queue)):         # process one full layer
-            node = queue.popleft()
-            if node == goal:                # FILL THIS IN: the target / stopping condition
-                return steps
-            for nxt in neighbors(node):     # FILL THIS IN: grid -> 4 directions; graph -> adj[node]
-                if nxt not in seen:
-                    seen.add(nxt)
-                    queue.append(nxt)
-        steps += 1                          # finished a layer: one more step away
-    return -1                               # goal unreachable`,
-      time: "O(V + E)",
-      space: "O(V)",
-    },
-    {
-      id: "bfs-grid",
-      title: "Grid BFS with bounds checking",
-      description: "Same loop, with the neighbour function written out for a 2-D grid.",
-      skeleton: `from collections import deque
-
-def grid_bfs(grid: list[list[int]], sr: int, sc: int) -> int:
+  /* ------------------------------- Graphs & Grids ------------------------------- */
+  {
+    id: "grid-traversal",
+    group: "graphs",
+    name: "2D Grid DFS / BFS",
+    description: "Every cell is a node and its neighbours are the edges. DFS floods a region; BFS finds the fewest steps.",
+    whenToUse: ["Islands and regions (DFS or BFS)", "Shortest path in a grid (BFS)", "Spreading from many sources (BFS)"],
+    tip: "DFS to fill, BFS for fewest.",
+    tricks: ["Check bounds BEFORE reading the cell.", "Mark visited when you push, not when you pop.", "Multi-source: enqueue every source before the loop."],
+    watchOut: "Negative indexes wrap around silently in Python, and deep recursive DFS can hit the recursion limit.",
+    symptoms: [
+      s("gt-island", "Islands, regions, or flood fill on a grid", "island", "flood", "region", "grid", "area"),
+      s("gt-shortest", "Shortest path in an unweighted grid / graph", "shortest path", "minimum steps", "matrix", "maze", "rotting"),
+    ],
+    templates: [
+      t("gt-dfs", "Island flood fill (DFS)", "Sink each cell as you visit it.", "O(R · C)", "O(R · C)", `def count_regions(grid: list[list[str]]) -> int:
     rows, cols = len(grid), len(grid[0])
-    queue = deque([(sr, sc)])
-    seen = {(sr, sc)}
-    steps = 0
 
-    while queue:
-        for _ in range(len(queue)):
-            r, c = queue.popleft()
-            if is_goal(r, c):               # FILL THIS IN: what cell are we looking for?
-                return steps
-            for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-                nr, nc = r + dr, c + dc
-                if 0 <= nr < rows and 0 <= nc < cols and (nr, nc) not in seen \\
-                        and can_walk(grid[nr][nc]):    # FILL THIS IN: is the neighbour passable?
-                    seen.add((nr, nc))
-                    queue.append((nr, nc))
-        steps += 1
-    return -1`,
-      time: "O(rows · cols)",
-      space: "O(rows · cols)",
-    },
-  ],
-  dataStructures: ["queue-deque", "graph", "binary-tree"],
-  problems: [
-    "binary-tree-level-order-traversal",
-    "binary-tree-right-side-view",
-    "number-of-islands",
-    "rotting-oranges",
-    "walls-and-gates",
-    "word-ladder",
-  ],
-};
+    def dfs(r: int, c: int) -> None:
+        if not (0 <= r < rows and 0 <= c < cols) or grid[r][c] != "1":   # FILL THIS IN: cells to skip
+            return
+        grid[r][c] = "0"                    # FILL THIS IN: mark visited (in place or in a set)
+        for dr, dc in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+            dfs(r + dr, c + dc)
 
-/* ====================================================================== */
-/*  8. DFS / Union-Find / Topological Sort                                 */
-/* ====================================================================== */
-const graphConnectivity: Pattern = {
-  id: "graph-connectivity",
-  name: "DFS / Union-Find / Topological Sort",
-  tagline: "Who is connected to whom, is there a cycle, and in what order must things happen?",
-  why: "Connectivity questions are about groups and ordering, not shortest distance. DFS explores a whole component before moving on (islands, regions). Union-Find merges groups as edges arrive and answers 'same group?' instantly, and a duplicate edge reveals a cycle. Topological sort orders a directed graph of dependencies and fails exactly when there is a cycle.",
-  watchOut:
-    "Undirected graphs need edges in both directions; dependency graphs are DIRECTED. Loop over every node to cover disconnected components. In DFS cycle detection for directed graphs, track the current recursion path, not just 'visited'. Kahn's algorithm: if the output has fewer than n nodes, there is a cycle.",
-  symptoms: [
-    {
-      id: "gc-components",
-      clue: "Connected components, cycles, or dependencies",
-      keywords: ["connected components", "islands", "provinces", "regions", "flood fill", "number of groups", "friend circles"],
-    },
-    {
-      id: "gc-cycle",
-      clue: "Detect a cycle, or check whether the edges form a valid tree",
-      keywords: ["cycle", "redundant connection", "valid tree", "loop", "acyclic"],
-    },
-    {
-      id: "gc-order",
-      clue: "Dependencies / prerequisites / ordering constraints",
-      keywords: ["prerequisites", "dependencies", "course schedule", "order", "topological", "alien dictionary", "build order"],
-    },
-    {
-      id: "gc-merge",
-      clue: "Merge groups that share something, then ask whether two items are connected",
-      keywords: ["merge accounts", "same group", "union", "disjoint set", "equivalent", "similar"],
-    },
-  ],
-  templates: [
-    {
-      id: "gc-dfs",
-      title: "DFS over components (grid or graph)",
-      description: "Start a DFS from every unvisited node; each start is one new component.",
-      skeleton: `def count_components(nodes: list) -> int:
-    seen = set()
     count = 0
+    for r in range(rows):
+        for c in range(cols):
+            if grid[r][c] == "1":
+                count += 1                  # FILL THIS IN: what each new region contributes
+                dfs(r, c)
+    return count`),
+      t("gt-bfs", "Shortest path (BFS)", "The first time you reach the goal is the fewest steps.", "O(R · C)", "O(R · C)", `from collections import deque
 
-    def dfs(node) -> None:
-        seen.add(node)
-        for nxt in neighbors(node):         # FILL THIS IN: graph -> adj[node]; grid -> 4 neighbours in bounds
-            if nxt not in seen and is_valid(nxt):   # FILL THIS IN: skip water / blocked / wrong type
-                dfs(nxt)
+def shortest_path(grid: list[list[int]]) -> int:
+    rows, cols = len(grid), len(grid[0])
+    if grid[0][0] or grid[rows - 1][cols - 1]:
+        return -1
+    queue = deque([(0, 0, 1)])              # FILL THIS IN: start cell(s) and starting distance
+    seen = {(0, 0)}
+    while queue:
+        r, c, dist = queue.popleft()
+        if (r, c) == (rows - 1, cols - 1):  # FILL THIS IN: goal test
+            return dist
+        for dr, dc in ((0, 1), (0, -1), (1, 0), (-1, 0), (1, 1), (1, -1), (-1, 1), (-1, -1)):   # FILL THIS IN: 4 or 8 directions
+            nr, nc = r + dr, c + dc
+            if 0 <= nr < rows and 0 <= nc < cols and (nr, nc) not in seen and grid[nr][nc] == 0:
+                seen.add((nr, nc))
+                queue.append((nr, nc, dist + 1))
+    return -1`),
+    ],
+    dataStructures: ["graph", "queue-deque"],
+    problems: ["number-of-islands", "max-area-of-island", "rotting-oranges", "walls-and-gates", "surrounded-regions", "word-ladder"],
+  },
+  {
+    id: "graph-representation",
+    group: "graphs",
+    name: "Adjacency List vs Matrix",
+    description: "Turn an edge list into a structure you can traverse. A list stores each node's neighbours; a matrix stores a yes/no for every pair.",
+    whenToUse: ["Problem gives `n` and `edges`", "List for sparse graphs (the usual case)", "Matrix for dense graphs or constant-time edge checks"],
+    tip: "Sparse → list. Dense → matrix.",
+    tricks: ["`defaultdict(list)` avoids key checks.", "Undirected graphs need both directions.", "For weights, store `(neighbor, weight)` pairs."],
+    watchOut: "A matrix costs O(V²) memory: 100,000 nodes means 10 billion cells.",
+    symptoms: [s("gr-edges", "Input is n nodes plus a list of edges", "edges", "adjacency", "build graph", "connections", "neighbors")],
+    templates: [
+      t("gr-list", "Adjacency list from edges", "The default representation.", "O(V + E)", "O(V + E)", `from collections import defaultdict
 
-    for node in nodes:                      # loop over ALL nodes: the graph may be disconnected
-        if node not in seen and is_valid(node):
-            dfs(node)                       # explores one whole component
-            count += 1
-    return count`,
-      time: "O(V + E)",
-      space: "O(V) recursion",
-    },
-    {
-      id: "gc-uf",
-      title: "Union-Find (components and cycle detection)",
-      description: "A union that finds both ends already connected means the edge closes a cycle.",
-      skeleton: `def union_find_solve(n: int, edges: list[list[int]]):
-    parent = list(range(n))                 # every node starts as its own group
-
-    def find(x: int) -> int:
-        while parent[x] != x:
-            parent[x] = parent[parent[x]]   # path compression
-            x = parent[x]
-        return x
-
-    components = n
-    for a, b in edges:
-        ra, rb = find(a), find(b)
-        if ra == rb:                        # FILL THIS IN: already connected -> cycle / redundant edge
-            continue                        # (or: return [a, b])
-        parent[rb] = ra                     # FILL THIS IN: merge the two groups
-        components -= 1                     # one fewer group per successful merge
-    return components                       # FILL THIS IN: components, cycle edge, or connected(a, b)`,
-      time: "O(E · α(n))",
-      space: "O(n)",
-    },
-    {
-      id: "gc-topo",
-      title: "Topological sort (Kahn's algorithm)",
-      description: "Repeatedly take nodes with no remaining prerequisites. Fewer than n results means a cycle.",
-      skeleton: `from collections import defaultdict, deque
-
-def topo_sort(n: int, prerequisites: list[list[int]]) -> list[int]:
+def build_list(n: int, edges: list[list[int]]):
     adj = defaultdict(list)
-    indegree = [0] * n
-    for course, pre in prerequisites:       # FILL THIS IN: which element is the "must come first" side
-        adj[pre].append(course)             # edge: pre -> course
-        indegree[course] += 1
+    for u, v in edges:
+        adj[u].append(v)                    # FILL THIS IN: direction of the edge
+        adj[v].append(u)                    # FILL THIS IN: delete for a directed graph
+    return adj`),
+      t("gr-matrix", "Adjacency matrix from edges", "Constant-time edge lookup.", "O(V² + E)", "O(V²)", `def build_matrix(n: int, edges: list[list[int]]) -> list[list[int]]:
+    matrix = [[0] * n for _ in range(n)]    # never [[0] * n] * n (shared rows)
+    for u, v in edges:
+        matrix[u][v] = 1                    # FILL THIS IN: 1, or the edge weight
+        matrix[v][u] = 1                    # FILL THIS IN: delete for a directed graph
+    return matrix`),
+    ],
+    dataStructures: ["graph", "hash-map"],
+    problems: ["clone-graph", "graph-valid-tree", "network-delay-time"],
+  },
+  {
+    id: "topological-sort",
+    group: "graphs",
+    name: "Topological Sort (Kahn's BFS)",
+    description: "Repeatedly take a task with no remaining prerequisites. If some task is never freed, there is a cycle.",
+    whenToUse: ["Course prerequisites", "Build or task ordering", "Cycle detection in a directed graph"],
+    tip: "Do what has zero blockers, then unblock others.",
+    tricks: ["`indegree[x]` = number of unmet prerequisites.", "Processed count < n means a cycle.", "Level-by-level processing gives the minimum number of semesters."],
+    watchOut: "Get the edge direction right: for `[a, b]` meaning “b before a”, the edge is b → a.",
+    symptoms: [s("ts-deps", "Connected components, cycles, or dependencies", "prerequisites", "dependencies", "course schedule", "ordering", "topological", "cycle")],
+    templates: [
+      t("ts-kahn", "Kahn's algorithm", "BFS over zero-indegree nodes.", "O(V + E)", "O(V + E)", `from collections import deque
 
-    queue = deque(i for i in range(n) if indegree[i] == 0)   # nodes with no prerequisites
+def topo_order(n: int, pairs: list[list[int]]) -> list[int]:
+    adj = [[] for _ in range(n)]
+    indegree = [0] * n
+    for a, b in pairs:
+        adj[b].append(a)                    # FILL THIS IN: which side must come first
+        indegree[a] += 1                    # FILL THIS IN: the node that is now blocked
+    queue = deque(i for i in range(n) if indegree[i] == 0)
     order: list[int] = []
     while queue:
         node = queue.popleft()
@@ -716,244 +462,515 @@ def topo_sort(n: int, prerequisites: list[list[int]]) -> list[int]:
             indegree[nxt] -= 1              # one prerequisite satisfied
             if indegree[nxt] == 0:
                 queue.append(nxt)
-    return order if len(order) == n else [] # FILL THIS IN: what to return when a cycle exists`,
-      time: "O(V + E)",
-      space: "O(V + E)",
-    },
-  ],
-  dataStructures: ["graph", "union-find", "queue-deque"],
-  problems: [
-    "number-of-islands",
-    "max-area-of-island",
-    "course-schedule",
-    "course-schedule-ii",
-    "redundant-connection",
-    "number-of-connected-components-in-an-undirected-graph",
-    "graph-valid-tree",
-    "alien-dictionary",
-  ],
-};
+    return order if len(order) == n else [] # FILL THIS IN: answer (order, bool, level count)`),
+    ],
+    dataStructures: ["graph", "queue-deque"],
+    problems: ["course-schedule", "course-schedule-ii", "alien-dictionary"],
+  },
+  {
+    id: "union-find",
+    group: "graphs",
+    name: "Union-Find (Disjoint Set)",
+    description: "Each group has one leader. Joining two groups points one leader at the other; two items are connected if they share a leader.",
+    whenToUse: ["Count connected components", "Find the redundant edge", "Connectivity while edges arrive"],
+    tip: "Same boss, same group.",
+    tricks: ["Path compression plus union by size gives near O(1).", "Start with `components = n` and subtract on each real merge.", "A union of already-joined nodes reveals a cycle."],
+    watchOut: "Union the ROOTS (`find(a)`, `find(b)`), never the raw nodes.",
+    symptoms: [s("uf-comp", "Merge groups, then ask whether two items are connected", "union", "disjoint", "provinces", "redundant", "components", "merge accounts")],
+    templates: [
+      t("uf-basic", "Union-Find with path compression", "Count components and catch cycles.", "O(E · α(n))", "O(n)", `def solve(n: int, edges: list[list[int]]) -> int:
+    parent = list(range(n))
+    size = [1] * n
 
-/* ====================================================================== */
-/*  9. Dynamic Programming                                                 */
-/* ====================================================================== */
-const dp: Pattern = {
-  id: "dp",
-  name: "Dynamic Programming",
-  tagline: "Define a subproblem, write its recurrence, and never solve the same subproblem twice.",
-  why: "If brute force recursion repeats the same calls (overlapping subproblems) and the best answer is built from best answers to smaller pieces (optimal substructure), cache the results. The only creative step is the STATE ('what do I need to know?') and the TRANSITION ('how does this answer come from smaller ones?'); the code is mechanical.",
-  watchOut:
-    "Write the state in words before coding: 'dp[i] = best answer using the first i items'. Pick correct base cases and initial values (0 vs infinity). Iterate in an order where dependencies are already computed. For 'min' problems, initialise with infinity and check unreachable states at the end.",
-  symptoms: [
-    {
-      id: "dp-count",
-      clue: "Count ways, min / max cost, overlapping subproblems",
-      keywords: ["number of ways", "count ways", "distinct ways", "paths", "climbing stairs", "decode ways", "unique paths"],
-    },
-    {
-      id: "dp-opt",
-      clue: "Minimum / maximum cost, profit or length with choices at each step",
-      keywords: ["minimum cost", "maximum profit", "fewest coins", "longest", "optimal", "min", "max", "best"],
-    },
-    {
-      id: "dp-overlap",
-      clue: "Naive recursion recomputes the same inputs (overlapping subproblems)",
-      keywords: ["overlapping", "recursion repeats", "memoize", "fibonacci", "cache", "top-down"],
-    },
-    {
-      id: "dp-take-skip",
-      clue: "Each item is taken or skipped (knapsack, house robber, subsequences, string edit)",
-      keywords: ["knapsack", "take or skip", "subsequence", "house robber", "partition", "edit distance", "word break"],
-    },
-  ],
-  templates: [
-    {
-      id: "dp-1d",
-      title: "Bottom-up 1-D DP (array of subproblems)",
-      description: "`dp[i]` = best answer for the first i items / amount i. Fill it left to right.",
-      skeleton: `def solve(nums: list[int], target: int) -> int:
-    INF = float("inf")
-    dp = [INF] * (target + 1)               # FILL THIS IN: size + "worst" initial value (INF, 0, or False)
-    dp[0] = 0                               # FILL THIS IN: base case (empty / zero amount)
+    def find(x: int) -> int:
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]   # path compression
+            x = parent[x]
+        return x
 
-    for i in range(1, target + 1):
-        for x in nums:                      # FILL THIS IN: the choices available at state i
-            if i - x >= 0:
-                dp[i] = min(dp[i], dp[i - x] + 1)   # FILL THIS IN: the recurrence (min / max / + / or)
-    return dp[target] if dp[target] != INF else -1`,
-      time: "O(target · choices)",
-      space: "O(target)",
-    },
-    {
-      id: "dp-memo",
-      title: "Top-down memoization (recursion plus cache)",
-      description: "Write the brute-force recursion first, then cache it on its state arguments.",
-      skeleton: `from functools import lru_cache
+    components = n
+    for a, b in edges:                      # FILL THIS IN: what creates an edge
+        ra, rb = find(a), find(b)
+        if ra == rb:
+            continue                        # FILL THIS IN: cycle handling, e.g. return [a, b]
+        if size[ra] < size[rb]:
+            ra, rb = rb, ra
+        parent[rb] = ra
+        size[ra] += size[rb]
+        components -= 1
+    return components                       # FILL THIS IN: the quantity asked for`),
+    ],
+    dataStructures: ["union-find"],
+    problems: ["number-of-connected-components-in-an-undirected-graph", "redundant-connection", "graph-valid-tree", "min-cost-to-connect-all-points"],
+  },
 
-def solve(nums: list[int]) -> int:
-    n = len(nums)
+  /* -------------------------------- Trees & Tries ------------------------------- */
+  {
+    id: "tree-dfs",
+    group: "trees-tries",
+    name: "Tree DFS (Pre / In / Post)",
+    description: "Recurse into both children. Where you do the work (before, between or after) decides the traversal order.",
+    whenToUse: ["Pre-order: copy or serialise", "In-order: BST values in sorted order", "Post-order: combine child results (height, diameter)"],
+    tip: "Pre = before, In = between, Post = after.",
+    tricks: ["Return one thing upward and track the best in an outer variable.", "Pass bounds DOWN to validate a BST.", "Base case first: `if not node`."],
+    watchOut: "A BST check must use inherited bounds, not only the direct children.",
+    symptoms: [s("td-depth", "Depth, diameter, path sum, ancestor, or BST order", "tree", "depth", "diameter", "path sum", "ancestor", "bst", "kth smallest")],
+    templates: [
+      t("td-post", "Post-order: combine children", "Most tree problems are this shape.", "O(n)", "O(h)", `def solve(root) -> int:
+    best = 0
 
-    @lru_cache(maxsize=None)                # caches by the arguments of dfs
-    def dfs(i: int) -> int:                 # FILL THIS IN: state parameters (i, j, remaining, ...)
-        if i >= n:                          # FILL THIS IN: base case
-            return 0
-        take = nums[i] + dfs(i + 2)         # FILL THIS IN: choice A
-        skip = dfs(i + 1)                   # FILL THIS IN: choice B
-        return max(take, skip)              # combine the choices (max / min / sum)
+    def dfs(node) -> int:
+        nonlocal best
+        if not node:
+            return 0                        # FILL THIS IN: value of an empty tree
+        left = dfs(node.left)
+        right = dfs(node.right)
+        best = max(best, left + right)      # FILL THIS IN: answer that passes through this node
+        return 1 + max(left, right)         # FILL THIS IN: what the parent needs from us
 
-    return dfs(0)`,
-      time: "O(states · transitions)",
-      space: "O(states)",
-    },
-    {
-      id: "dp-2d",
-      title: "Bottom-up 2-D DP (grid or two sequences)",
-      description: "`dp[i][j]` depends on the neighbours above and to the left.",
-      skeleton: `def solve_2d(a: str, b: str) -> int:
-    m, n = len(a), len(b)
-    dp = [[0] * (n + 1) for _ in range(m + 1)]   # extra row/col = empty-prefix base case
+    dfs(root)
+    return best`),
+    ],
+    dataStructures: ["binary-tree", "stack"],
+    problems: ["invert-binary-tree", "maximum-depth-of-binary-tree", "diameter-of-binary-tree", "validate-binary-search-tree", "kth-smallest-element-in-a-bst"],
+  },
+  {
+    id: "tree-bfs",
+    group: "trees-tries",
+    name: "BFS Level-Order",
+    description: "Visit the tree one depth at a time using a queue.",
+    whenToUse: ["Level-by-level output", "Right side view", "Nearest leaf or minimum depth"],
+    tip: "Freeze the queue length: that's one level.",
+    tricks: ["`for _ in range(len(queue))` isolates a level.", "Right view = last node of each level.", "Zigzag = reverse every other level."],
+    watchOut: "Read `len(queue)` before the inner loop starts appending children.",
+    symptoms: [s("tb-level", "Level-order traversal or “per depth” answers in a tree", "level order", "right side", "zigzag", "per level", "minimum depth")],
+    templates: [
+      t("tb-levels", "Process level by level", "One outer iteration per depth.", "O(n)", "O(w)", `from collections import deque
 
-    for i in range(1, m + 1):
-        for j in range(1, n + 1):
-            if a[i - 1] == b[j - 1]:        # FILL THIS IN: condition that decides the transition
-                dp[i][j] = dp[i - 1][j - 1] + 1          # FILL THIS IN: transition when it holds
+def level_order(root) -> list:
+    if not root:
+        return []
+    queue = deque([root])
+    result = []
+    while queue:
+        level = []
+        for _ in range(len(queue)):
+            node = queue.popleft()
+            level.append(node.val)          # FILL THIS IN: what to collect per node
+            for child in (node.left, node.right):
+                if child:
+                    queue.append(child)
+        result.append(level)                # FILL THIS IN: what to keep per level (all, last, max)
+    return result`),
+    ],
+    dataStructures: ["binary-tree", "queue-deque"],
+    problems: ["binary-tree-level-order-traversal", "binary-tree-right-side-view"],
+  },
+  {
+    id: "trie",
+    group: "trees-tries",
+    name: "Trie Prefix Node",
+    description: "A tree of characters. Words with the same prefix share a path, so a prefix check costs only the prefix length.",
+    whenToUse: ["Autocomplete or startsWith", "Search many words in a grid", "Wildcard word search"],
+    tip: "One node per letter, one flag per word.",
+    tricks: ["Nested dicts with a `\"$\"` end marker are enough.", "Wildcard: try every child.", "Prune empty branches in Word Search II."],
+    watchOut: "`search` needs the end flag; `startsWith` does not.",
+    symptoms: [s("tr-prefix", "Prefix matching, autocomplete, or a dictionary of many words", "prefix", "startswith", "autocomplete", "dictionary", "wildcard")],
+    templates: [
+      t("tr-basic", "Insert and search", "Dictionary-of-dictionaries trie.", "O(L) per op", "O(total characters)", `class Trie:
+    def __init__(self):
+        self.root = {}
+
+    def insert(self, word: str) -> None:
+        node = self.root
+        for ch in word:
+            node = node.setdefault(ch, {})
+        node["$"] = True                    # FILL THIS IN: what to store at a word end
+
+    def find(self, prefix: str):
+        node = self.root
+        for ch in prefix:
+            if ch not in node:              # FILL THIS IN: wildcard or pruning rule
+                return None
+            node = node[ch]
+        return node                         # FILL THIS IN: search checks "$", startsWith does not`),
+    ],
+    dataStructures: ["trie", "hash-map"],
+    problems: ["implement-trie-prefix-tree", "design-add-and-search-words-data-structure", "word-search-ii"],
+  },
+
+  /* ------------------------------------ Heaps ----------------------------------- */
+  {
+    id: "top-k",
+    group: "heaps",
+    name: "Top-K Elements",
+    description: "Keep a heap of only K items. Whenever it grows past K, drop the weakest.",
+    whenToUse: ["K largest, smallest, closest or most frequent", "K-th element of a stream", "n is much larger than K"],
+    tip: "K largest → MIN-heap of size K.",
+    tricks: ["`heap[0]` of that min-heap is the K-th largest.", "Negate values to simulate a max-heap.", "Push tuples `(score, item)`."],
+    watchOut: "`heapq` is a min-heap only.",
+    symptoms: [
+      s("tk-top", "Top K / Kth largest / merge K sorted", "top k", "kth largest", "k closest", "most frequent"),
+      s("tk-stream", "Kth largest element in a running stream", "stream", "kth", "online"),
+    ],
+    templates: [
+      t("tk-bounded", "Bounded heap", "The heap never exceeds k.", "O(n log k)", "O(k)", `import heapq
+
+def top_k(items: list[int], k: int) -> list[int]:
+    heap: list[int] = []
+    for item in items:
+        heapq.heappush(heap, item)          # FILL THIS IN: push (score, item); negate to invert
+        if len(heap) > k:
+            heapq.heappop(heap)             # evict the weakest
+    return heap                             # FILL THIS IN: the heap, or heap[0] for the K-th`),
+    ],
+    dataStructures: ["heap"],
+    problems: ["kth-largest-element-in-a-stream", "k-closest-points-to-origin", "kth-largest-element-in-an-array", "top-k-frequent-elements", "task-scheduler"],
+  },
+  {
+    id: "two-heaps",
+    group: "heaps",
+    name: "Two Heaps (Running Median)",
+    description: "A max-heap holds the smaller half and a min-heap the larger half. The median sits on the tops.",
+    whenToUse: ["Median of a data stream", "Balance two halves", "Sliding window median"],
+    tip: "Two halves, two tops.",
+    tricks: ["Push to one heap, move its top to the other, then rebalance.", "Keep the low heap equal or one larger.", "The low heap stores negated values."],
+    watchOut: "Forgetting to negate on the way out of the max-heap.",
+    symptoms: [s("th-median", "Median of numbers arriving one at a time", "median", "two halves", "stream")],
+    templates: [
+      t("th-median", "Running median", "Insert in O(log n), read in O(1).", "O(log n) per add", "O(n)", `import heapq
+
+class MedianFinder:
+    def __init__(self):
+        self.low: list[int] = []            # max-heap via negation (smaller half)
+        self.high: list[int] = []           # min-heap (larger half)
+
+    def add(self, num: int) -> None:
+        heapq.heappush(self.low, -num)      # FILL THIS IN: ordering key
+        heapq.heappush(self.high, -heapq.heappop(self.low))
+        if len(self.high) > len(self.low):  # FILL THIS IN: balance rule
+            heapq.heappush(self.low, -heapq.heappop(self.high))
+
+    def median(self) -> float:
+        if len(self.low) > len(self.high):
+            return -self.low[0]
+        return (-self.low[0] + self.high[0]) / 2   # FILL THIS IN: what to read off the tops`),
+    ],
+    dataStructures: ["heap"],
+    problems: ["find-median-from-data-stream"],
+  },
+  {
+    id: "k-way-merge",
+    group: "heaps",
+    name: "K-Way Merge",
+    description: "Put the head of every sorted list in a heap. Pop the smallest, then push its successor.",
+    whenToUse: ["Merge K sorted lists or arrays", "K-th smallest across sorted rows", "Merge sorted feeds"],
+    tip: "Only the K heads can be next.",
+    tricks: ["Include the list index in the tuple to break ties.", "Heap size stays at K.", "Divide-and-conquer pairwise merging is the alternative."],
+    watchOut: "Tuples containing ListNodes crash on ties unless an index comes first.",
+    symptoms: [s("kw-merge", "Merge K sorted lists / arrays", "merge k", "k sorted", "sorted lists")],
+    templates: [
+      t("kw-merge", "Merge K sorted arrays", "Total N elements, heap of size K.", "O(N log K)", "O(K)", `import heapq
+
+def merge_k(lists: list[list[int]]) -> list[int]:
+    heap = [(lst[0], i, 0) for i, lst in enumerate(lists) if lst]   # FILL THIS IN: key for each head
+    heapq.heapify(heap)
+    out: list[int] = []
+    while heap:
+        value, i, j = heapq.heappop(heap)
+        out.append(value)                   # FILL THIS IN: consume the smallest
+        if j + 1 < len(lists[i]):
+            heapq.heappush(heap, (lists[i][j + 1], i, j + 1))       # FILL THIS IN: successor from that source
+    return out`),
+    ],
+    dataStructures: ["heap", "linked-list"],
+    problems: ["merge-k-sorted-lists", "design-twitter"],
+  },
+
+  /* -------------------------------- Backtracking -------------------------------- */
+  {
+    id: "subsets",
+    group: "backtracking",
+    name: "Subsets",
+    description: "For each element decide to include it or not. Every node of the decision tree is a valid subset.",
+    whenToUse: ["All subsets / power set", "Choose any number of items", "Partition a string into pieces"],
+    tip: "Choose → Explore → Un-choose.",
+    tricks: ["Record at every call, not only at leaves.", "Recurse with `i + 1`.", "Sort and skip `nums[i] == nums[i-1]` when `i > start`."],
+    watchOut: "Append `path[:]`, a copy. Appending `path` stores a reference that later empties.",
+    symptoms: [s("su-all", "All combinations, permutations, or subsets", "subsets", "power set", "all possible", "combinations", "partition")],
+    templates: [
+      t("su-basic", "Subsets", "A start index prevents reordered duplicates.", "O(n · 2ⁿ)", "O(n)", `def subsets(nums: list[int]) -> list[list[int]]:
+    result, path = [], []
+
+    def dfs(start: int) -> None:
+        result.append(path[:])              # FILL THIS IN: when to record an answer
+        for i in range(start, len(nums)):
+            path.append(nums[i])            # choose
+            dfs(i + 1)                      # FILL THIS IN: where the next choice starts
+            path.pop()                      # un-choose
+
+    dfs(0)
+    return result`),
+    ],
+    dataStructures: ["dynamic-array"],
+    problems: ["subsets", "subsets-ii", "palindrome-partitioning"],
+  },
+  {
+    id: "permutations",
+    group: "backtracking",
+    name: "Permutations",
+    description: "Order matters, so every position may take any element not used yet.",
+    whenToUse: ["All orderings", "Arrange items under constraints", "Place queens row by row"],
+    tip: "Order matters → used[] instead of start.",
+    tricks: ["Keep a `used` array.", "With duplicates, sort and skip a twin whose earlier copy is unused.", "N-Queens: track columns and both diagonals in sets."],
+    watchOut: "Undo BOTH the path and the used flag.",
+    symptoms: [s("pe-order", "Every ordering or arrangement", "permutations", "arrangements", "order matters", "n-queens")],
+    templates: [
+      t("pe-basic", "Permutations", "Loop from zero and skip used items.", "O(n · n!)", "O(n)", `def permutations(nums: list[int]) -> list[list[int]]:
+    result, path = [], []
+    used = [False] * len(nums)
+
+    def dfs() -> None:
+        if len(path) == len(nums):          # FILL THIS IN: completion rule
+            result.append(path[:])
+            return
+        for i, x in enumerate(nums):
+            if used[i]:                     # FILL THIS IN: pruning rule
+                continue
+            used[i] = True
+            path.append(x)
+            dfs()
+            path.pop()
+            used[i] = False
+
+    dfs()
+    return result`),
+    ],
+    dataStructures: ["dynamic-array", "hash-map"],
+    problems: ["permutations", "n-queens", "letter-combinations-of-a-phone-number"],
+  },
+  {
+    id: "combination-sum",
+    group: "backtracking",
+    name: "Combination Sum",
+    description: "Pick numbers until the remaining target hits zero; stop as soon as it can't.",
+    whenToUse: ["Items adding to a target", "Reuse allowed or not", "Count is small enough to enumerate"],
+    tip: "Carry the remainder down.",
+    tricks: ["Reuse allowed → recurse with `i`; otherwise `i + 1`.", "Sort, then `break` when a candidate exceeds the remainder.", "Skip twins at the same depth."],
+    watchOut: "If you only need the COUNT or the minimum, use DP instead.",
+    symptoms: [s("cs-target", "List every way to reach a target sum", "combination sum", "target", "unlimited", "reuse")],
+    templates: [
+      t("cs-basic", "Combination sum", "Sorted candidates allow early break.", "O(exponential)", "O(target)", `def combination_sum(candidates: list[int], target: int) -> list[list[int]]:
+    candidates.sort()
+    result, path = [], []
+
+    def dfs(start: int, remain: int) -> None:
+        if remain == 0:
+            result.append(path[:])
+            return
+        for i in range(start, len(candidates)):
+            x = candidates[i]
+            if x > remain:                  # FILL THIS IN: prune condition
+                break
+            path.append(x)
+            dfs(i, remain - x)              # FILL THIS IN: i = reuse, i + 1 = use once
+            path.pop()
+
+    dfs(0, target)
+    return result`),
+    ],
+    dataStructures: ["dynamic-array"],
+    problems: ["combination-sum", "combination-sum-ii"],
+  },
+
+  /* ----------------------------- Dynamic Programming ---------------------------- */
+  {
+    id: "dp-1d",
+    group: "dp",
+    name: "1D DP",
+    description: "The answer at position i depends on a few earlier positions. Compute left to right and remember.",
+    whenToUse: ["Climbing Stairs, House Robber", "Count ways or min/max cost along a line", "Coin change"],
+    tip: "Say dp[i] in words first.",
+    tricks: ["If only the last two values are used, keep two variables.", "Use infinity for “unreachable” in min problems.", "`dp[0]` is the empty case."],
+    watchOut: "Greedy fails on many coin sets; DP checks every choice.",
+    symptoms: [s("d1-ways", "Count ways, min / max cost, overlapping subproblems", "number of ways", "minimum cost", "fewest coins", "climbing", "house robber")],
+    templates: [
+      t("d1-rolling", "Rolling two variables", "House Robber shape.", "O(n)", "O(1)", `def solve(nums: list[int]) -> int:
+    two_back, one_back = 0, 0               # FILL THIS IN: base cases
+    for x in nums:
+        current = max(one_back, two_back + x)   # FILL THIS IN: the recurrence
+        two_back, one_back = one_back, current
+    return one_back`),
+      t("d1-amount", "Unbounded choices per amount", "Coin Change shape.", "O(amount · k)", "O(amount)", `def fewest(coins: list[int], amount: int) -> int:
+    dp = [0] + [float("inf")] * amount      # FILL THIS IN: base case and "worst" value
+    for a in range(1, amount + 1):
+        for c in coins:                     # FILL THIS IN: choices at this state
+            if c <= a:
+                dp[a] = min(dp[a], dp[a - c] + 1)   # FILL THIS IN: combine
+    return dp[amount] if dp[amount] != float("inf") else -1`),
+    ],
+    dataStructures: ["dynamic-array"],
+    problems: ["climbing-stairs", "house-robber", "coin-change", "word-break", "decode-ways"],
+  },
+  {
+    id: "dp-grid",
+    group: "dp",
+    name: "2D Grid DP",
+    description: "Each cell is built from its top and left neighbours, filled row by row.",
+    whenToUse: ["Paths moving only right or down", "Minimum path sum", "Count routes around obstacles"],
+    tip: "Cell = from above + from left.",
+    tricks: ["One row of memory is enough.", "First row and column are the base cases.", "If moves go in all four directions, it is BFS or Dijkstra, not this."],
+    watchOut: "`[[0] * n] * m` creates aliased rows.",
+    symptoms: [s("dg-paths", "Paths in a grid moving only right or down", "unique paths", "minimum path sum", "right or down", "grid dp")],
+    templates: [
+      t("dg-row", "One rolling row", "`row[c]` is the cell above; `row[c-1]` is the cell to the left.", "O(R · C)", "O(C)", `def grid_dp(rows: int, cols: int) -> int:
+    row = [1] * cols                        # FILL THIS IN: first-row base case
+    for _ in range(1, rows):
+        for c in range(1, cols):
+            row[c] = row[c] + row[c - 1]    # FILL THIS IN: combine above and left (+, min, max)
+    return row[-1]`),
+    ],
+    dataStructures: ["dynamic-array"],
+    problems: ["unique-paths", "longest-increasing-path-in-a-matrix"],
+  },
+  {
+    id: "dp-knapsack",
+    group: "dp",
+    name: "Knapsack / Subsequence",
+    description: "Take it or skip it. For two strings, match the last characters or drop one of them.",
+    whenToUse: ["Subset reaching a sum", "Longest common subsequence", "Edit distance"],
+    tip: "Take or skip; match or move.",
+    tricks: ["0/1 knapsack: iterate capacity DOWNWARD.", "Unbounded: iterate upward.", "Add an extra row and column for the empty prefix."],
+    watchOut: "Iterating capacity upward in 0/1 knapsack reuses an item.",
+    symptoms: [
+      s("dk-take", "Each item is taken or skipped to reach a capacity or sum", "knapsack", "partition", "target sum", "take or skip"),
+      s("dk-seq", "Compare two sequences: common subsequence or edit distance", "subsequence", "edit distance", "two strings", "lcs"),
+    ],
+    templates: [
+      t("dk-01", "0/1 subset sum", "Downward loop uses each item once.", "O(n · target)", "O(target)", `def can_reach(nums: list[int], target: int) -> bool:
+    dp = [True] + [False] * target          # FILL THIS IN: base case
+    for x in nums:
+        for cap in range(target, x - 1, -1):    # downward: each item used once
+            dp[cap] = dp[cap] or dp[cap - x]    # FILL THIS IN: take-or-skip rule
+    return dp[target]`),
+      t("dk-lcs", "Two-sequence table", "LCS shape.", "O(m · n)", "O(m · n)", `def lcs(a: str, b: str) -> int:
+    dp = [[0] * (len(b) + 1) for _ in range(len(a) + 1)]
+    for i in range(1, len(a) + 1):
+        for j in range(1, len(b) + 1):
+            if a[i - 1] == b[j - 1]:
+                dp[i][j] = dp[i - 1][j - 1] + 1             # FILL THIS IN: on a match
             else:
-                dp[i][j] = max(dp[i - 1][j], dp[i][j - 1])   # FILL THIS IN: transition otherwise
-    return dp[m][n]`,
-      time: "O(m · n)",
-      space: "O(m · n)",
-    },
-  ],
-  dataStructures: ["dynamic-array", "hash-map"],
-  problems: [
-    "climbing-stairs",
-    "house-robber",
-    "coin-change",
-    "longest-increasing-subsequence",
-    "word-break",
-    "unique-paths",
-    "longest-common-subsequence",
-    "edit-distance",
-  ],
-};
+                dp[i][j] = max(dp[i - 1][j], dp[i][j - 1])  # FILL THIS IN: on a mismatch
+    return dp[-1][-1]`),
+    ],
+    dataStructures: ["dynamic-array"],
+    problems: ["partition-equal-subset-sum", "longest-common-subsequence", "edit-distance", "target-sum", "longest-increasing-subsequence"],
+  },
 
-/* ====================================================================== */
-/*  10. Intervals                                                          */
-/* ====================================================================== */
-const intervals: Pattern = {
-  id: "intervals",
-  name: "Intervals (Sort by Start / End)",
-  tagline: "Sort, then sweep once, comparing each interval only with the previous one.",
-  why: "Once intervals are sorted by start, any overlap must be with the interval just before. Sort by END instead when you want to keep as many as possible (earliest finish = most room left). When you need to know how many overlap at once (rooms), a min-heap of end times or a sweep over start/end events does it.",
-  watchOut:
-    "Decide whether touching intervals ([1,2],[2,3]) overlap: that's the `<` vs `<=` in your comparison. Merge by extending the last interval's end with `max`, since the new interval might be entirely inside the previous one. Don't mutate the input if the problem says not to.",
-  symptoms: [
-    {
-      id: "iv-overlap",
-      clue: "Overlapping ranges or meeting schedules",
-      keywords: ["overlapping", "merge intervals", "insert interval", "ranges", "union of ranges", "overlap"],
-    },
-    {
-      id: "iv-meetings",
-      clue: "Meeting schedules: can one person attend all, or how many rooms are needed",
-      keywords: ["meeting rooms", "schedule", "calendar", "attend", "conflict", "rooms", "double booking"],
-    },
-    {
-      id: "iv-remove",
-      clue: "Remove the fewest intervals so none overlap (or choose the maximum non-overlapping set)",
-      keywords: ["non-overlapping", "remove minimum", "activity selection", "maximum events", "erase"],
-    },
-    {
-      id: "iv-query",
-      clue: "Start / end pairs plus queries about which interval covers a point",
-      keywords: ["cover", "contains point", "query", "smallest interval", "start and end", "[start, end]"],
-    },
-  ],
-  templates: [
-    {
-      id: "iv-merge",
-      title: "Sort by start and merge",
-      description: "Compare each interval with the last merged one; either extend it or start a new one.",
-      skeleton: `def merge_intervals(intervals: list[list[int]]) -> list[list[int]]:
-    intervals.sort(key=lambda x: x[0])      # FILL THIS IN: sort key (start for merge, end for "keep most")
+  /* ----------------------------- Intervals & Greedy ----------------------------- */
+  {
+    id: "sort-by-start",
+    group: "intervals-greedy",
+    name: "Sort by Start",
+    description: "After sorting by start, an interval can only overlap the one you are currently building.",
+    whenToUse: ["Merge or insert intervals", "Meeting room conflicts", "Rooms needed (with a heap of end times)"],
+    tip: "Merging? Sort by START.",
+    tricks: ["Extend with `max(end, last_end)`.", "Rooms = size of a min-heap of end times.", "Decide whether touching intervals overlap."],
+    watchOut: "A later interval can be fully inside the previous one, so don't just overwrite the end.",
+    symptoms: [s("ss-merge", "Overlapping ranges or meeting schedules", "overlap", "merge", "insert interval", "meeting rooms", "calendar")],
+    templates: [
+      t("ss-merge", "Merge intervals", "One sweep after sorting.", "O(n log n)", "O(n)", `def merge(intervals: list[list[int]]) -> list[list[int]]:
+    intervals.sort(key=lambda x: x[0])      # FILL THIS IN: sort key
     merged: list[list[int]] = []
-
     for start, end in intervals:
-        if merged and start <= merged[-1][1]:       # FILL THIS IN: overlap test (<= touching counts, < does not)
-            merged[-1][1] = max(merged[-1][1], end) # FILL THIS IN: how two overlapping intervals combine
+        if merged and start <= merged[-1][1]:       # FILL THIS IN: overlap test
+            merged[-1][1] = max(merged[-1][1], end) # FILL THIS IN: how to combine
         else:
-            merged.append([start, end])     # gap: begin a new interval
-    return merged`,
-      time: "O(n log n)",
-      space: "O(n)",
-    },
-    {
-      id: "iv-rooms",
-      title: "Sort by start + min-heap of end times (rooms needed)",
-      description: "The heap holds the end times of meetings in progress; its size is the number of rooms in use.",
-      skeleton: `import heapq
-
-def min_rooms(intervals: list[list[int]]) -> int:
-    intervals.sort(key=lambda x: x[0])      # process meetings in order of start time
-    ends: list[int] = []                    # min-heap: earliest finishing meeting on top
-
-    for start, end in intervals:
-        if ends and ends[0] <= start:       # FILL THIS IN: can we reuse the room that frees up first?
-            heapq.heappop(ends)             # that meeting is over: free its room
-        heapq.heappush(ends, end)           # FILL THIS IN: occupy a room until this meeting's end
-    return len(ends)                        # rooms in use at the peak`,
-      time: "O(n log n)",
-      space: "O(n)",
-    },
-    {
-      id: "iv-greedy",
-      title: "Sort by end: keep the maximum non-overlapping set",
-      description: "Finishing earliest leaves the most room. Count how many you must drop.",
-      skeleton: `def erase_overlap_intervals(intervals: list[list[int]]) -> int:
-    intervals.sort(key=lambda x: x[1])      # FILL THIS IN: sort by END for the greedy choice
+            merged.append([start, end])
+    return merged`),
+    ],
+    dataStructures: ["dynamic-array", "heap"],
+    problems: ["merge-intervals", "insert-interval", "meeting-rooms", "meeting-rooms-ii"],
+  },
+  {
+    id: "sort-by-end",
+    group: "intervals-greedy",
+    name: "Sort by End (Greedy)",
+    description: "Always keep the interval that finishes first: it leaves the most room for the rest.",
+    whenToUse: ["Maximum non-overlapping set", "Minimum removals", "Minimum arrows or checkpoints"],
+    tip: "Keeping the most? Sort by END.",
+    tricks: ["Removals = total − kept.", "Arrows: shoot at the earliest end.", "Greedy is safe when an exchange argument holds."],
+    watchOut: "Sorting by start or by length gives wrong answers for activity selection.",
+    symptoms: [s("se-keep", "Remove the fewest intervals so none overlap", "non-overlapping", "remove minimum", "activity selection", "arrows", "erase")],
+    templates: [
+      t("se-keep", "Keep the most intervals", "Greedy by earliest finish.", "O(n log n)", "O(1)", `def erase_overlaps(intervals: list[list[int]]) -> int:
+    intervals.sort(key=lambda x: x[1])      # FILL THIS IN: sort key
     kept_end = float("-inf")
     removed = 0
-
     for start, end in intervals:
-        if start >= kept_end:               # FILL THIS IN: no overlap with the last kept interval
-            kept_end = end                  # keep it; the frontier moves to its end
+        if start >= kept_end:               # FILL THIS IN: compatibility test
+            kept_end = end
         else:
-            removed += 1                    # overlaps: drop this one (it ends later than kept_end)
-    return removed`,
-      time: "O(n log n)",
-      space: "O(1)",
-    },
-  ],
-  dataStructures: ["dynamic-array", "heap"],
-  problems: [
-    "insert-interval",
-    "merge-intervals",
-    "non-overlapping-intervals",
-    "meeting-rooms",
-    "meeting-rooms-ii",
-    "minimum-interval-to-include-each-query",
-  ],
-};
-
-/* ====================================================================== */
-/*  Registry                                                               */
-/* ====================================================================== */
-export const PATTERNS: Pattern[] = [
-  binarySearch,
-  slidingWindow,
-  twoPointers,
-  stackPattern,
-  heapPattern,
-  backtracking,
-  bfs,
-  graphConnectivity,
-  dp,
-  intervals,
+            removed += 1                    # FILL THIS IN: what to count
+    return removed`),
+    ],
+    dataStructures: ["dynamic-array"],
+    problems: ["non-overlapping-intervals", "jump-game", "maximum-subarray", "gas-station"],
+  },
 ];
 
-export const PATTERN_BY_ID: Record<PatternId, Pattern> = Object.fromEntries(
-  PATTERNS.map((p) => [p.id, p]),
-) as Record<PatternId, Pattern>;
+export const PATTERN_BY_ID = Object.fromEntries(PATTERNS.map((p) => [p.id, p])) as Record<PatternId, Pattern>;
 
-/** Marker the UI looks for to highlight the lines that change per problem. */
-export const FILL_MARKER = "FILL THIS IN";
+/** Visual comparison shown in the Graphs & Grids deep dive. */
+export const GRAPH_DEEP_DIVE = {
+  directions: `DIRS_4 = [(0, 1), (0, -1), (1, 0), (-1, 0)]
+DIRS_8 = DIRS_4 + [(1, 1), (1, -1), (-1, 1), (-1, -1)]
+
+def neighbors(r: int, c: int, rows: int, cols: int, dirs=DIRS_4):
+    for dr, dc in dirs:
+        nr, nc = r + dr, c + dc
+        if 0 <= nr < rows and 0 <= nc < cols:   # bounds check BEFORE indexing
+            yield nr, nc`,
+  gridPicture: `4 directions        8 directions
+     ↑               ↖  ↑  ↗
+   ← X →             ←  X  →
+     ↓               ↙  ↓  ↘`,
+  comparisons: [
+    {
+      title: "Marking visited",
+      columns: ["In place", "Separate set"],
+      rows: [
+        ["Extra memory", "None", "O(R · C)"],
+        ["Keeps input intact", "No", "Yes"],
+        ["Use when", "Mutation is allowed", "You must reuse the grid"],
+      ],
+    },
+    {
+      title: "Island DFS vs shortest-path BFS",
+      columns: ["DFS flood fill", "BFS"],
+      rows: [
+        ["Structure", "Call stack", "deque"],
+        ["Answers", "Count / size of regions", "Fewest steps"],
+        ["Risk", "Recursion depth", "Forgetting to mark on push"],
+      ],
+    },
+    {
+      title: "Adjacency list vs matrix",
+      columns: ["List", "Matrix"],
+      rows: [
+        ["Memory", "O(V+E)", "O(V²)"],
+        ["Is (u, v) an edge?", "O(deg u)", "O(1)"],
+        ["Loop over neighbours", "O(deg u)", "O(V)"],
+        ["Best for", "Sparse graphs", "Dense graphs, small V"],
+      ],
+    },
+  ],
+  matrixPicture: `edges = [[0,1], [0,2], [2,3]]   (undirected)
+
+Adjacency list          Adjacency matrix
+0: [1, 2]                  0 1 2 3
+1: [0]                  0 [0 1 1 0]
+2: [0, 3]               1 [1 0 0 0]
+3: [2]                  2 [1 0 0 1]
+                        3 [0 0 1 0]`,
+};

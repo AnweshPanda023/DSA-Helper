@@ -1,5 +1,5 @@
 import { CATEGORIES } from "../categories";
-import type { CategoryId, Problem, ProblemMeta } from "../types";
+import type { CategoryId, Problem, ProblemMeta } from "../../types/dsa";
 
 import { arraysHashing } from "./arrays-hashing";
 import { twoPointers } from "./two-pointers";

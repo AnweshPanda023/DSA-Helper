@@ -72,7 +72,7 @@ export function DsExplorer() {
                       onClick={() => setHash(d.id)}
                       aria-current={active ? "true" : undefined}
                       className={cn(
-                        "flex w-full items-center gap-3 whitespace-nowrap rounded-lg border px-3 py-2 text-left text-sm transition lg:whitespace-normal",
+                        "flex w-full items-center gap-3 whitespace-nowrap min-h-11 rounded-lg border px-3 py-2 text-left text-sm transition lg:min-h-0 lg:whitespace-normal",
                         active
                           ? "border-accent/40 bg-accent-soft text-fg"
                           : "border-transparent text-muted hover:bg-hover hover:text-fg",
@@ -106,7 +106,7 @@ export function DsExplorer() {
 
 function SectionTitle({ index, children, aside }: { index: number; children: ReactNode; aside?: ReactNode }) {
   return (
-    <div className="mb-3 flex items-center justify-between gap-3">
+    <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
       <h2 className="flex items-center gap-2.5 text-sm font-semibold uppercase tracking-wider text-muted">
         <span className="font-mono text-[11px] text-accent">{String(index).padStart(2, "0")}</span>
         {children}
@@ -165,7 +165,7 @@ function DsDetail({ ds, tab, onTab }: { ds: DataStructure; tab: CodeTab; onTab: 
 
       {/* 3. When to reach for it */}
       <section>
-        <SectionTitle index={3}>When to reach for it</SectionTitle>
+        <SectionTitle index={3}>Trigger keywords</SectionTitle>
         <ul className="grid gap-3 sm:grid-cols-2">
           {ds.signals.map((s) => (
             <li key={s.keyword} className="rounded-xl border border-border bg-surface/60 p-4">
@@ -200,7 +200,7 @@ function DsDetail({ ds, tab, onTab }: { ds: DataStructure; tab: CodeTab; onTab: 
                   aria-selected={tab === id}
                   onClick={() => onTab(id)}
                   className={cn(
-                    "flex items-center gap-1.5 rounded-md px-3 py-1.5 font-medium transition",
+                    "flex min-h-11 items-center gap-1.5 rounded-md px-3 font-medium transition md:min-h-8",
                     tab === id ? "bg-hover text-fg" : "text-muted hover:text-fg",
                   )}
                 >
@@ -326,7 +326,7 @@ function LinkedProblems({ ds }: { ds: DataStructure }) {
         <button
           type="button"
           onClick={() => setShowAll((v) => !v)}
-          className="mt-3 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-muted transition hover:border-border-strong hover:text-fg"
+          className="mt-3 min-h-11 rounded-lg border border-border px-3 py-1.5 md:min-h-0 text-xs font-medium text-muted transition hover:border-border-strong hover:text-fg"
         >
           {showAll ? "Show fewer" : `Show all ${allMatches.length}`}
         </button>

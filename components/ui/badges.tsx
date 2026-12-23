@@ -1,4 +1,4 @@
-import type { Difficulty } from "@/data/types";
+import type { Difficulty } from "@/types/dsa";
 import type { Status } from "@/lib/srs";
 import { cn } from "@/lib/utils";
 import { BoltIcon } from "./icons";

@@ -1,7 +1,7 @@
 import { isDue, statusFromRating, type Status } from "../srs";
 import { diffDays, type DateKey } from "../date";
 import type { ProblemProgress, ProgressState } from "../storage/types";
-import type { ProblemMeta } from "@/data/types";
+import type { ProblemMeta } from "@/types/dsa";
 
 export function getStatus(progress: ProblemProgress | undefined): Status {
   return statusFromRating(progress?.lastRating ?? null);

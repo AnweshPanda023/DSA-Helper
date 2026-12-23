@@ -2,14 +2,15 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import type { ProblemMeta } from "@/data/types";
+import type { ProblemMeta } from "@/types/dsa";
 import { isTypingTarget } from "@/lib/utils";
 import { ProblemsProvider } from "../problems-provider";
+import { BottomNav } from "./bottom-nav";
 import { CommandPalette } from "./command-palette";
 import { Navbar } from "./navbar";
 import { ShortcutsHelp } from "./shortcuts-help";
 
-const GO_TARGETS: Record<string, string> = { d: "/", p: "/patterns", s: "/data-structures" };
+const GO_TARGETS: Record<string, string> = { d: "/", p: "/patterns", s: "/data-structures", q: "/quiz" };
 
 export function AppShell({ problems, children }: { problems: ProblemMeta[]; children: ReactNode }) {
   const router = useRouter();
@@ -63,8 +64,9 @@ export function AppShell({ problems, children }: { problems: ProblemMeta[]; chil
   return (
     <ProblemsProvider problems={problems}>
       <Navbar onOpenPalette={() => setPaletteOpen(true)} onOpenHelp={() => setHelpOpen(true)} />
-      <main className="flex-1">{children}</main>
-      <footer className="border-t border-border py-6 text-center text-xs text-subtle">
+      <main className="flex-1 pb-(--bottom-nav)">{children}</main>
+      <BottomNav />
+      <footer className="hidden border-t border-border py-6 text-center text-xs text-subtle md:block">
         PatternForge · progress is stored locally in your browser ·{" "}
         <button onClick={() => setHelpOpen(true)} className="underline-offset-2 hover:text-muted hover:underline">
           keyboard shortcuts

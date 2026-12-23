@@ -1,5 +1,5 @@
 import { p } from "./helpers";
-import type { Problem, ProblemContent } from "../types";
+import type { Problem, ProblemContent } from "../../types/dsa";
 
 const invertTree: ProblemContent = {
   statement:
@@ -10,6 +10,24 @@ const invertTree: ProblemContent = {
     { input: "root = []", output: "[]" },
   ],
   patternName: "Tree DFS — local step + trust the recursion",
+
+  patternId: "tree-dfs",
+  mnemonic: "Invert Tree = “Swap the kids, then tell the kids to do the same” → Tree DFS",
+  walkthrough: {
+    sampleInput: "root = [4, 2, 7]",
+    steps: [
+      "Read every level into a list.",
+      "Reverse each level's list.",
+      "Build a brand-new tree from the reversed lists, handling missing children."
+    ],
+    visual: `    4              4
+   / \\    ->      / \\
+  2   7          7   2
+
+copy levels -> reverse -> rebuild  (extra copy of everything)`,
+    bottleneck: "Copying and rebuilding the whole tree when only pointers need to change",
+    complexity: "O(n) extra space",
+  },
 
   hints: [
     {
@@ -37,31 +55,21 @@ const invertTree: ProblemContent = {
   },
 
   pseudocode: [
-    "invert(node):",
-    "    If node is empty → return empty.",
-    "    left'  ← invert(node.right)",
-    "    right' ← invert(node.left)",
-    "    node.left ← left'; node.right ← right'",
-    "    Return node.",
+    "If there is no node, there is nothing to do.",
+    "Swap the node's left and right children.",
+    "Apply the same rule to the left child.",
+    "Apply the same rule to the right child.",
+    "Hand back the node.",
   ],
 
   solution: {
-    code: `class TreeNode:
-    def __init__(self, val=0, left=None, right=None):
-        self.val = val
-        self.left = left
-        self.right = right
-
-
-def invert_tree(root: TreeNode | None) -> TreeNode | None:
-    if root is None:                   # base case: also ends the recursion below leaves
+    code: `def invert_tree(root: TreeNode | None) -> TreeNode | None:
+    if not root:                                   # [1]
         return None
-
-    # Tuple assignment evaluates the RIGHT side first, so we swap AND recurse
-    # without ever losing a pointer to a subtree.
-    root.left, root.right = invert_tree(root.right), invert_tree(root.left)
-
-    return root                        # LeetCode expects the (same) root back`,
+    root.left, root.right = root.right, root.left  # [2] swap in one statement
+    invert_tree(root.left)                         # [3]
+    invert_tree(root.right)                        # [4]
+    return root                                    # [5]`,
     time: {
       value: "O(n)",
       explanation: "Every node is visited exactly once and does O(1) work.",

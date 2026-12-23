@@ -12,6 +12,7 @@ const GROUPS: { title: string; items: { keys: string[]; label: string }[] }[] = 
       { keys: ["g", "d"], label: "Go to Dashboard" },
       { keys: ["g", "p"], label: "Go to Patterns" },
       { keys: ["g", "s"], label: "Go to Data Structures" },
+      { keys: ["g", "q"], label: "Go to Quiz" },
       { keys: ["?"], label: "Show this help" },
     ],
   },
@@ -26,8 +27,9 @@ const GROUPS: { title: string; items: { keys: string[]; label: string }[] }[] = 
   {
     title: "Problem page",
     items: [
-      { keys: ["1", "–", "6"], label: "Switch tab (Hints … Pattern Links)" },
+      { keys: ["1", "–", "4"], label: "Open or close a thinking step" },
       { keys: ["h"], label: "Reveal next hint" },
+      { keys: ["?"], label: "Show this help" },
       { keys: ["r"], label: "Toggle Active Recall mode" },
       { keys: ["Shift", "1–4"], label: "Rate: Forgot / Hard / Good / Easy" },
       { keys: ["["], label: "Previous problem in roadmap" },

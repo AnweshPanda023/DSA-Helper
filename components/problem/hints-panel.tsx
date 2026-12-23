@@ -1,9 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import type { Hint } from "@/data/types";
+import type { Hint } from "@/types/dsa";
 import { cn } from "@/lib/utils";
-import { Kbd } from "../ui/badges";
 import { ChevronIcon, LockIcon } from "../ui/icons";
 import { RichText } from "../ui/rich-text";
 
@@ -25,7 +24,7 @@ export function HintsPanel({ hints, revealed, onReveal }: Props) {
   return (
     <div className="space-y-3">
       <p className="text-sm text-muted">
-        Struggle productively. Open one hint at a time — press <Kbd>h</Kbd> to reveal the next.
+        Struggle productively. Open one hint at a time.
       </p>
 
       {hints.map((hint, i) => {
@@ -41,7 +40,7 @@ export function HintsPanel({ hints, revealed, onReveal }: Props) {
               isRevealed ? "border-border-strong bg-surface" : "border-border bg-surface/40",
             )}
           >
-            <div className="flex items-center gap-3 px-4 py-3">
+            <div className="flex items-center gap-3 min-h-14 px-3.5 py-1.5">
               <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full border border-border-strong text-xs font-medium text-muted">
                 {i + 1}
               </span>
@@ -61,7 +60,7 @@ export function HintsPanel({ hints, revealed, onReveal }: Props) {
                   onClick={() => setCollapsed((c) => ({ ...c, [i]: !c[i] }))}
                   aria-expanded={isOpen}
                   aria-label={isOpen ? "Collapse hint" : "Expand hint"}
-                  className="rounded-md p-1 text-subtle hover:bg-hover hover:text-fg"
+                  className="grid h-11 w-11 place-items-center rounded-md text-subtle md:h-7 md:w-7 hover:bg-hover hover:text-fg"
                 >
                   <ChevronIcon className={cn("transition-transform", isOpen && "rotate-90")} />
                 </button>
@@ -70,7 +69,7 @@ export function HintsPanel({ hints, revealed, onReveal }: Props) {
                 <button
                   type="button"
                   onClick={onReveal}
-                  className="rounded-md bg-accent px-3 py-1.5 text-xs font-medium text-white transition hover:brightness-110"
+                  className="min-h-11 rounded-md bg-accent px-4 text-xs md:min-h-8 font-medium text-white transition hover:brightness-110"
                 >
                   Reveal hint
                 </button>

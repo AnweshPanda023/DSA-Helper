@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useMemo, type ReactNode } from "react";
-import type { ProblemMeta } from "@/data/types";
+import type { ProblemMeta } from "@/types/dsa";
 
 interface ProblemsContextValue {
   problems: ProblemMeta[];

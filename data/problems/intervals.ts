@@ -1,5 +1,5 @@
 import { p } from "./helpers";
-import type { Problem, ProblemContent } from "../types";
+import type { Problem, ProblemContent } from "../../types/dsa";
 
 const mergeIntervals: ProblemContent = {
   statement:
@@ -13,6 +13,22 @@ const mergeIntervals: ProblemContent = {
     },
   ],
   patternName: "Sort by start, then sweep and merge",
+
+  patternId: "sort-by-start",
+  mnemonic: "Merge Intervals = “Sort by start, stretch the last one” → Sort & Sweep",
+  walkthrough: {
+    sampleInput: "intervals = [[8,10], [1,3], [2,6]]",
+    steps: [
+      "Compare every interval with every other one.",
+      "Merge any overlapping pair into one.",
+      "A merge can create new overlaps, so start comparing again."
+    ],
+    visual: `[8,10] vs [1,3]  no
+[8,10] vs [2,6]  no
+[1,3]  vs [2,6]  yes -> [1,6] ... restart`,
+    bottleneck: "All pairs are compared again after every merge",
+    complexity: "O(n²) or worse",
+  },
 
   hints: [
     {
@@ -40,30 +56,23 @@ const mergeIntervals: ProblemContent = {
   },
 
   pseudocode: [
-    "Sort intervals by start.",
-    "merged ← empty list",
-    "For each (start, end) in sorted order:",
-    "    If merged is non-empty AND start ≤ merged.last.end:",
-    "        merged.last.end ← max(merged.last.end, end)",
-    "    Else:",
-    "        append [start, end] to merged",
-    "Return merged.",
+    "Sort the intervals by where they start.",
+    "Keep a list of merged results, initially empty.",
+    "Take each interval in sorted order.",
+    "If it starts before the last result ends, stretch that result.",
+    "Otherwise begin a new result.",
   ],
 
   solution: {
     code: `def merge(intervals: list[list[int]]) -> list[list[int]]:
-    # The whole trick: after sorting by start, only the LAST merged block can overlap the next interval.
-    intervals.sort(key=lambda iv: iv[0])
+    intervals.sort(key=lambda x: x[0])              # [1]
+    merged: list[list[int]] = []                    # [2]
 
-    merged: list[list[int]] = []
-
-    for start, end in intervals:
-        # '<=' (not '<'): [1,4] and [4,5] touch, and the problem says they merge
-        if merged and start <= merged[-1][1]:
-            # max(): a contained interval like [2,3] inside [1,10] must not SHRINK the block
+    for start, end in intervals:                    # [3]
+        if merged and start <= merged[-1][1]:       # [4] touching counts as overlap
             merged[-1][1] = max(merged[-1][1], end)
         else:
-            merged.append([start, end])    # gap found -> begin a new block
+            merged.append([start, end])             # [5]
 
     return merged`,
     time: {

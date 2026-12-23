@@ -35,7 +35,7 @@ export function DataMenu() {
   }
 
   const btn =
-    "rounded-md border border-border px-2.5 py-1.5 text-xs text-muted transition hover:border-border-strong hover:text-fg";
+    "rounded-md border border-border min-h-11 px-3 py-1.5 text-xs text-muted md:min-h-0 transition hover:border-border-strong hover:text-fg";
 
   return (
     <div className="flex flex-wrap items-center gap-2 text-xs text-subtle">

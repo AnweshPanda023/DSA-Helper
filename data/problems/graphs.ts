@@ -1,5 +1,5 @@
 import { p } from "./helpers";
-import type { Problem, ProblemContent } from "../types";
+import type { Problem, ProblemContent } from "../../types/dsa";
 
 const numberOfIslands: ProblemContent = {
   statement:
@@ -16,6 +16,22 @@ const numberOfIslands: ProblemContent = {
     },
   ],
   patternName: "Grid flood fill (BFS/DFS) — count connected components",
+
+  patternId: "grid-traversal",
+  mnemonic: "Islands = “Find land, count it, sink it” → Grid Flood Fill",
+  walkthrough: {
+    sampleInput: "grid = [[\"1\",\"1\"],[\"0\",\"1\"]]",
+    steps: [
+      "From cell (0,0), explore all connected land and note the set of cells.",
+      "From cell (0,1), explore the same land again.",
+      "From cell (1,1), explore it a third time, then throw away duplicate sets."
+    ],
+    visual: `1 1      search from (0,0) -> {3 cells}
+0 1      search from (0,1) -> {same 3}
+         search from (1,1) -> {same 3}`,
+    bottleneck: "The same island is re-explored once for every cell it contains",
+    complexity: "O((R·C)²)",
+  },
 
   hints: [
     {
@@ -43,50 +59,37 @@ const numberOfIslands: ProblemContent = {
   },
 
   pseudocode: [
-    "islands ← 0",
-    "For every cell (r, c) in row-major order:",
-    "    If grid[r][c] is land:",
-    "        islands ← islands + 1",
-    "        flood_fill(r, c)",
-    "flood_fill(r, c):",
-    "    Put (r, c) in a queue and mark it visited (sink it).",
-    "    While the queue isn't empty:",
-    "        Pop a cell; for each of its 4 neighbours:",
-    "            If in bounds AND land: mark visited, push to the queue.",
-    "Return islands.",
+    "Start the island count at zero.",
+    "Scan every cell, row by row.",
+    "When you meet land, it is a new island: add one to the count.",
+    "Flood outward from that cell using a queue, turning it to water.",
+    "Push each in-bounds land neighbour and sink it immediately.",
+    "After the scan, the count is the answer.",
   ],
 
   solution: {
     code: `from collections import deque
 
 def num_islands(grid: list[list[str]]) -> int:
-    if not grid:
-        return 0
-
     rows, cols = len(grid), len(grid[0])
-    islands = 0
+    islands = 0                                  # [1]
 
-    def sink(r: int, c: int) -> None:
-        """BFS that turns every cell of this island into water."""
-        queue = deque([(r, c)])
-        grid[r][c] = "0"               # mark on ENQUEUE, not on pop, or a cell can be queued many times
-
-        while queue:
-            cr, cc = queue.popleft()
-            for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1)):   # 4 directions only: diagonals don't connect
-                nr, nc = cr + dr, cc + dc
-                # Bounds check FIRST: grid[-1][...] would silently wrap around in Python
-                if 0 <= nr < rows and 0 <= nc < cols and grid[nr][nc] == "1":
-                    grid[nr][nc] = "0"          # visited
-                    queue.append((nr, nc))
-
-    for r in range(rows):
+    for r in range(rows):                        # [2]
         for c in range(cols):
-            if grid[r][c] == "1":      # first cell of a not-yet-seen island ('1' is a STRING)
-                islands += 1
-                sink(r, c)             # erase the whole island so it's counted exactly once
+            if grid[r][c] != "1":                # cells are strings
+                continue
+            islands += 1                         # [3]
+            grid[r][c] = "0"
+            queue = deque([(r, c)])              # [4]
+            while queue:
+                cr, cc = queue.popleft()
+                for dr, dc in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+                    nr, nc = cr + dr, cc + dc
+                    if 0 <= nr < rows and 0 <= nc < cols and grid[nr][nc] == "1":
+                        grid[nr][nc] = "0"       # [5] mark on enqueue
+                        queue.append((nr, nc))
 
-    return islands`,
+    return islands                               # [6]`,
     time: {
       value: "O(R · C)",
       explanation:
@@ -172,6 +175,102 @@ queue.append((nr, nc))`,
   },
 };
 
+const courseSchedule: ProblemContent = {
+  statement:
+    "There are `numCourses` courses labelled from 0. A pair `[a, b]` means you must take course `b` before course `a`. Return whether you can finish every course.",
+  examples: [
+    { input: "numCourses = 2, prerequisites = [[1,0]]", output: "true", note: "Take 0, then 1." },
+    { input: "numCourses = 2, prerequisites = [[1,0],[0,1]]", output: "false", note: "Each needs the other." },
+  ],
+  patternName: "Adjacency list + Topological Sort (Kahn's BFS)",
+  patternId: "topological-sort",
+  mnemonic: "Course Schedule = “Take what has no blockers, then unblock others” → Topo Sort",
+  walkthrough: {
+    sampleInput: "numCourses = 4, prerequisites = [[1,0],[2,1],[3,2]]",
+    steps: [
+      "For each course, follow its prerequisite chain looking for a repeat.",
+      "Course 3 walks 2, 1, 0. Course 2 walks 1, 0 again.",
+      "Every chain is re-walked from each starting course.",
+    ],
+    visual: "3 -> 2 -> 1 -> 0\n     2 -> 1 -> 0     walked again\n          1 -> 0     and again",
+    bottleneck: "The same prerequisite chains are re-explored from every course",
+    complexity: "O(V·(V+E)) or worse",
+  },
+  hints: [
+    { level: "Nudge", text: "Draw courses as dots and prerequisites as arrows. What shape would make finishing impossible?" },
+    {
+      level: "Approach",
+      text: "A cycle makes it impossible. Count each course's unmet prerequisites, queue those at zero, and unblock neighbours as you take them.",
+    },
+    {
+      level: "Edge Case",
+      text: "Courses with no pairs at all still count. A self-loop `[0,0]` is a cycle. Point the edge from `b` to `a`.",
+    },
+  ],
+  intuition: {
+    bruteForce: "Run a fresh cycle search from every course with no memory of earlier results.",
+    whyItFails: "Shared chains are explored again and again, and naive recursion can loop forever.",
+    aha: "If you can keep taking courses with zero unmet prerequisites until none remain, there is no cycle.",
+    mentalShift: "Stop hunting for the cycle. Peel off everything that is safe and see if anything is left.",
+  },
+  pseudocode: [
+    "For each course, list the courses it unlocks and count how many it still needs.",
+    "Put every course that needs nothing into a queue.",
+    "Take a course from the queue and count it as finished.",
+    "For each course it unlocks, lower the need by one.",
+    "When a need reaches zero, queue that course.",
+    "Succeed only if the finished count equals the total.",
+  ],
+  solution: {
+    code: `from collections import deque
+
+def can_finish(num_courses: int, prerequisites: list[list[int]]) -> bool:
+    adj = [[] for _ in range(num_courses)]      # [1] adjacency list
+    indegree = [0] * num_courses
+    for course, pre in prerequisites:
+        adj[pre].append(course)                 # edge: pre -> course
+        indegree[course] += 1
+
+    queue = deque(c for c in range(num_courses) if indegree[c] == 0)   # [2]
+    finished = 0
+
+    while queue:
+        node = queue.popleft()                  # [3]
+        finished += 1
+        for nxt in adj[node]:
+            indegree[nxt] -= 1                  # [4]
+            if indegree[nxt] == 0:
+                queue.append(nxt)               # [5]
+
+    return finished == num_courses              # [6] leftovers form a cycle`,
+    time: { value: "O(V + E)", explanation: "Each course is queued once and each edge is relaxed once." },
+    space: { value: "O(V + E)", explanation: "The adjacency list, indegree array and queue." },
+  },
+  pitfalls: [
+    {
+      title: "Reversing the edge direction",
+      description: "`[a, b]` means b comes first, so the arrow is b → a and `a` gains the indegree.",
+      buggy: `adj[course].append(pre)
+indegree[course] += 1`,
+      fixed: `adj[pre].append(course)
+indegree[course] += 1`,
+    },
+    {
+      title: "Only adding courses that appear in pairs",
+      description: "Isolated courses must still be queued, or the finished count falls short and you return False.",
+    },
+  ],
+  connections: [
+    { slug: "course-schedule-ii", sameTemplate: "Identical Kahn's algorithm.", whatChanged: "Return the order in which courses were popped." },
+    { slug: "alien-dictionary", sameTemplate: "Topological sort over dependencies.", whatChanged: "First derive the edges by comparing adjacent words." },
+  ],
+  recall: {
+    patternName: "Topological sort (Kahn's BFS)",
+    timeComplexity: "O(V + E) time, O(V + E) space",
+    keyTrick: "Queue zero-indegree courses; if you can't process them all, there is a cycle.",
+  },
+};
+
 export const graphs: Problem[] = [
   p(200, "Number of Islands", "M", "graphs", numberOfIslands),
   p(133, "Clone Graph", "M", "graphs"),
@@ -180,7 +279,7 @@ export const graphs: Problem[] = [
   p(130, "Surrounded Regions", "M", "graphs"),
   p(994, "Rotting Oranges", "M", "graphs"),
   p(286, "Walls and Gates", "M", "graphs"),
-  p(207, "Course Schedule", "M", "graphs"),
+  p(207, "Course Schedule", "M", "graphs", courseSchedule),
   p(210, "Course Schedule II", "M", "graphs"),
   p(684, "Redundant Connection", "M", "graphs"),
   p(323, "Number of Connected Components in an Undirected Graph", "M", "graphs"),

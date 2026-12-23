@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { ProblemMeta } from "@/data/types";
+import type { ProblemMeta } from "@/types/dsa";
 import { formatDue } from "@/lib/date";
 import type { Status } from "@/lib/srs";
 import { RATING_META, type Rating } from "@/lib/srs";

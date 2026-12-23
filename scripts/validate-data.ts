@@ -5,6 +5,7 @@
  */
 import { CATEGORIES } from "../data/categories";
 import { DATA_STRUCTURES } from "../data/data-structures";
+import { QUIZ_QUESTIONS } from "../data/quizzes";
 import { FILL_MARKER, PATTERNS } from "../data/patterns";
 import { ALL_PROBLEMS, getProblem, toMeta } from "../data/problems";
 import { matchProblems } from "../lib/linked-problems";
@@ -67,7 +68,7 @@ for (const ds of DATA_STRUCTURES) {
 }
 
 // --- patterns ---------------------------------------------------------------
-if (PATTERNS.length !== 10) err(`expected 10 patterns, found ${PATTERNS.length}`);
+if (PATTERNS.length !== PATTERN_IDS.length) err(`expected ${PATTERN_IDS.length} patterns, found ${PATTERNS.length}`);
 const patternIds = PATTERNS.map((p) => p.id);
 for (const id of PATTERN_IDS) if (!patternIds.includes(id)) err(`missing pattern: ${id}`);
 
@@ -79,7 +80,8 @@ for (const p of PATTERNS) {
   checkNoPlaceholders(w, p);
   checkSlugs(w, p.problems);
   for (const id of p.dataStructures) if (!dsIds.includes(id)) err(`${w}: unknown data structure "${id}"`);
-  if (p.symptoms.length < 3) err(`${w}: needs at least 3 symptom cards`);
+  if (p.symptoms.length < 1) err(`${w}: needs a symptom card`);
+  if (p.whenToUse.length < 2 || p.tricks.length < 2 || !p.tip) err(`${w}: incomplete card`);
   if (p.templates.length < 1) err(`${w}: needs a template`);
 
   for (const s of p.symptoms) {
@@ -93,8 +95,8 @@ for (const p of PATTERNS) {
     const tw = `${w} template ${t.id}`;
     const shown = renderTemplate(t.skeleton, false);
     const hidden = renderTemplate(t.skeleton, true);
-    if (shown.fillLines.length < 2 || shown.fillLines.length > 6) {
-      err(`${tw}: needs 2-6 "${FILL_MARKER}" lines (has ${shown.fillLines.length})`);
+    if (shown.fillLines.length < 1 || shown.fillLines.length > 6) {
+      err(`${tw}: needs 1-6 "${FILL_MARKER}" lines (has ${shown.fillLines.length})`);
     }
     if (shown.fillLines.length !== hidden.fillLines.length) err(`${tw}: fill lines lost when hiding comments`);
     if (hidden.code.includes("#")) err(`${tw}: hide-comments left a '#' behind`);
@@ -103,20 +105,40 @@ for (const p of PATTERNS) {
 
 // The ten triggers the spec calls for must all be reachable by their keywords.
 const REQUIRED: Array<[string, string]> = [
-  ["binary-search", "Sorted array or monotonic search space"],
-  ["sliding-window", "Contiguous subarray / substring + longest, shortest, or sum"],
-  ["two-pointers", "Pairs / triplets in a sorted array, or a palindrome"],
-  ["stack", "Next greater / smaller element, or nested brackets"],
-  ["heap", "Top K / Kth largest / merge K sorted"],
-  ["backtracking", "All combinations, permutations, or subsets"],
-  ["bfs", "Shortest path in an unweighted grid / graph"],
-  ["graph-connectivity", "Connected components, cycles, or dependencies"],
-  ["dp", "Count ways, min / max cost, overlapping subproblems"],
-  ["intervals", "Overlapping ranges or meeting schedules"],
+  ["binary-search-classic", "Sorted array or monotonic search space"],
+  ["variable-window", "Contiguous subarray / substring + longest, shortest, or sum"],
+  ["opposite-ends", "Pairs / triplets in a sorted array, or a palindrome"],
+  ["monotonic-stack", "Next greater / smaller element, or nested brackets"],
+  ["top-k", "Top K / Kth largest / merge K sorted"],
+  ["subsets", "All combinations, permutations, or subsets"],
+  ["grid-traversal", "Shortest path in an unweighted grid / graph"],
+  ["topological-sort", "Connected components, cycles, or dependencies"],
+  ["dp-1d", "Count ways, min / max cost, overlapping subproblems"],
+  ["sort-by-start", "Overlapping ranges or meeting schedules"],
 ];
 for (const [id, clue] of REQUIRED) {
   const p = PATTERNS.find((x) => x.id === id);
   if (!p?.symptoms.some((s) => s.clue === clue)) err(`pattern ${id}: missing required symptom "${clue}"`);
+}
+
+// --- lessons ----------------------------------------------------------------
+for (const pr of ALL_PROBLEMS) {
+  const c = pr.content;
+  if (!c) continue;
+  checkNoPlaceholders(pr.slug, c);
+  if (!patternIds.includes(c.patternId)) err(`${pr.slug}: unknown patternId`);
+  c.pseudocode.forEach((_, i) => {
+    if (!c.solution.code.includes(`[${i + 1}]`)) err(`${pr.slug}: code has no comment for step [${i + 1}]`);
+  });
+}
+
+// --- quizzes ----------------------------------------------------------------
+checkNoPlaceholders("quizzes", QUIZ_QUESTIONS);
+if (QUIZ_QUESTIONS.length < 30) err("need at least 30 quiz questions");
+if (new Set(QUIZ_QUESTIONS.map((q) => q.id)).size !== QUIZ_QUESTIONS.length) err("duplicate quiz ids");
+if (new Set(QUIZ_QUESTIONS.map((q) => q.prompt)).size !== QUIZ_QUESTIONS.length) err("duplicate quiz prompts");
+for (const q of QUIZ_QUESTIONS) {
+  if (new Set(q.options.map((o) => o.text)).size !== 4) err(`quiz ${q.id}: options must be 4 distinct`);
 }
 
 // --- summary ----------------------------------------------------------------
@@ -125,6 +147,7 @@ console.log(`Categories: ${CATEGORIES.length}`);
 console.log(`Problems:   ${ALL_PROBLEMS.length} (${authored} fully authored)`);
 console.log(`Structures: ${DATA_STRUCTURES.length}`);
 console.log(`Patterns:   ${PATTERNS.length} · symptom cards: ${symptomCount} · templates: ${templateCount}`);
+console.log(`Quiz:       ${QUIZ_QUESTIONS.length} questions`);
 
 if (errors.length) {
   console.error(`\n${errors.length} problem(s):`);

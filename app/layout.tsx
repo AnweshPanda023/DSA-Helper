@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { AppShell } from "@/components/layout/app-shell";
 import { getAllProblemMeta } from "@/data/problems";
@@ -21,6 +21,13 @@ export const metadata: Metadata = {
   },
   description:
     "Pattern-first practice for the NeetCode 150 with progressive hints, spaced repetition and active recall.",
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#08090a",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

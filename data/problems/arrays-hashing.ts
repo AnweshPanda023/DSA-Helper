@@ -1,5 +1,5 @@
 import { p } from "./helpers";
-import type { Problem, ProblemContent } from "../types";
+import type { Problem, ProblemContent } from "../../types/dsa";
 
 const twoSum: ProblemContent = {
   statement:
@@ -9,6 +9,23 @@ const twoSum: ProblemContent = {
     { input: "nums = [3, 3], target = 6", output: "[0, 1]", note: "Duplicates are fine — they are different indices." },
   ],
   patternName: "Hash Map — Complement Lookup",
+
+  patternId: "hash-set",
+  mnemonic: "Two Sum = “Have I seen my complement before?” → Hash Map",
+  walkthrough: {
+    sampleInput: "nums = [2, 7, 11, 15], target = 18",
+    steps: [
+      "Take 2 and try it with 7, 11 and 15. None makes 18.",
+      "Take 7 and try it with 11 and 15. 7 + 11 = 18.",
+      "In the worst case every pair gets tried."
+    ],
+    visual: `i=0 (2):  [2] 7  11  15   -> 2+7, 2+11, 2+15
+i=1 (7):   2 [7] 11  15   -> 7+11 ✓
+
+11 and 15 were already read once, then read again.`,
+    bottleneck: "Nested loop re-scans the same elements looking for a partner",
+    complexity: "O(n²)",
+  },
 
   hints: [
     {
@@ -36,28 +53,24 @@ const twoSum: ProblemContent = {
   },
 
   pseudocode: [
-    "Create an empty map `seen` (value → index).",
-    "For each index `i` and value `x` in the array:",
-    "    need ← target − x",
-    "    If `need` is a key in `seen` → return [seen[need], i].",
-    "    Otherwise store seen[x] ← i.",
-    "(The problem guarantees an answer, so we never fall off the loop.)",
+    "Start an empty memory of numbers already seen, each with its position.",
+    "Walk the list once, one number at a time.",
+    "Work out the partner this number needs: target minus the number.",
+    "If the partner is in memory, answer with both positions.",
+    "Otherwise remember this number and its position.",
   ],
 
   solution: {
     code: `def two_sum(nums: list[int], target: int) -> list[int]:
-    seen: dict[int, int] = {}          # value -> index where we saw it
+    seen: dict[int, int] = {}          # [1] value -> index
 
-    for i, x in enumerate(nums):
-        need = target - x              # the ONLY value that can pair with x
-
-        # Check BEFORE inserting x: otherwise an element could pair with itself
-        if need in seen:
+    for i, x in enumerate(nums):       # [2]
+        need = target - x              # [3] the only value that can pair with x
+        if need in seen:               # [4] check BEFORE inserting x
             return [seen[need], i]
+        seen[x] = i                    # [5]
 
-        seen[x] = i                    # remember x for the elements that come after it
-
-    return []                          # unreachable per the constraints; keeps the type checker happy`,
+    return []`,
     time: {
       value: "O(n)",
       explanation: "One pass; each dict lookup/insert is O(1) on average.",

@@ -1,4 +1,4 @@
-import type { Category } from "@/data/types";
+import type { Category } from "@/types/dsa";
 import type { CategoryStats } from "@/lib/progress/selectors";
 import { cn } from "@/lib/utils";
 import { TriggerBadge } from "../ui/badges";

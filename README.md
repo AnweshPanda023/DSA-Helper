@@ -15,9 +15,10 @@ npm run build
 | Route | What it does |
 | --- | --- |
 | `/` | **Pattern-first dashboard.** All 150 problems in 18 categories, each with a *Pattern Trigger* badge and a mastery bar. Filters: difficulty, status (Unseen / Struggled / Mastered), due for review, lessons only, text search. **Daily Review** queue at the top. |
-| `/problems/[slug]` | **Deep-dive workspace.** Tabs: Progressive Hints · Aha! & Intuition · Pseudocode · Python (+ complexity, alternatives) · Pitfalls · Pattern Links. **Active Recall** mode, rating (spaced repetition) and notes in the sidebar. |
+| `/problems/[slug]` | **4-step flow:** visualize the brute force → pattern shift, mnemonic and tap-to-reveal hints → pseudocode → Python with `# [n]` comments mapped to the pseudocode, complexity and pitfalls. **Active Recall** mode, notes, and a sticky spaced-repetition bar. |
 | `/data-structures` | **Encyclopedia** with a sidebar over 10 structures (Dynamic Array, Hash Map/Set, Linked List, Stack, Queue/Deque, Heap, Binary Tree/BST, Trie, Graph, Union-Find). Each has a mental model + memory layout, a colour-coded complexity table, "when to reach for it" signals, a From-scratch / Interview-stdlib code toggle, and practice problems pulled automatically from the problem registry. |
-| `/patterns` | **Cheat sheet.** (A) Searchable "If you see X → try Y" symptom cards that resolve to a pattern. (B) 23 copy-pasteable Python skeletons for 10 patterns with highlighted `FILL THIS IN` lines, a Copy Template button and a Hide Comments (Self-Test) toggle. |
+| `/patterns` | **Patterns Hub.** 29 sub-pattern cards with tips and copy-paste Python (`FILL THIS IN` lines, Hide Comments), a grid/graph deep dive, and a searchable "If you see X" finder.
+| `/quiz` | **Quiz.** 4 tap-to-answer modes plus a mixed round, 43 questions, category filter, streaks, score history, a reason for every option and retry of misses. | |
 
 ### Retention system
 
@@ -28,28 +29,29 @@ npm run build
 
 ### Keyboard
 
-`Ctrl/⌘+K` command palette · `/` focus search · `g d` / `g p` / `g s` go to Dashboard / Patterns / Data Structures · `?` help.
-Dashboard: `j`/`k` move between problems. Problem page: `1–6` tabs, `h` next hint, `r` Active Recall, `Shift+1–4` rate, `[` `]` previous/next problem.
-Patterns page: `/` filters the clues, `Enter` opens the first match. Data Structures page: `j`/`k` switch structure, `1`/`2` switch code tab.
+`Ctrl/⌘+K` command palette · `/` focus search · `g d` / `g p` / `g q` / `g s` go to Problems / Patterns / Quiz / Data Structures · `?` help.
+Dashboard: `j`/`k` move between problems. Problem page: `1–4` steps, `h` next hint, `r` Active Recall, `Shift+1–4` rate, `[` `]` previous/next problem.
+Patterns page: `/` focuses the search. Data Structures page: `j`/`k` switch structure, `1`/`2` switch code tab.
 
 ## Project layout
 
 ```
-app/                    routes (dashboard, problems/[slug], data-structures, patterns)
-components/             ui/ · layout/ · dashboard/ · problem/ · ds/ · patterns/
+app/                    routes (dashboard, problems/[slug], patterns, quiz, data-structures)
+components/             ui/ · layout/ · dashboard/ · problem/ · ds/ · patterns/ · quiz/
 data/
-  types.ts              problem content schema (Problem, ProblemContent, …)
   categories.ts         18 categories + pattern triggers
   problems/             one file per category  ← add problems here
     helpers.ts          p(...) factory
     index.ts            registry + lookup helpers
   data-structures.ts    the 10 encyclopedia entries (typed by types/dsa.ts)
-  patterns.ts           symptom cards + code templates for the 10 patterns
+  patterns.ts           29 sub-patterns in 11 groups + graph deep dive
+  quizzes.ts            quiz questions (first option is the correct one)
 types/
-  dsa.ts                shared types for data-structures.ts and patterns.ts
+  dsa.ts                all shared types
 lib/
   complexity.ts         Big-O string → colour tone (green / blue / yellow / orange)
   linked-problems.ts    auto-matches registry problems to a data structure
+  quiz-store.ts         streaks and score history (localStorage)
   template.ts           comment stripping + FILL THIS IN line detection
   use-hash.ts           URL-fragment selection state
   srs.ts                ratings, intervals, status derivation
@@ -62,8 +64,8 @@ scripts/validate-data.ts
 ## Adding problems (batch-friendly)
 
 All 150 problems are already registered as lightweight catalog entries (tracking, notes and
-spaced repetition work for every one). Six are fully authored:
-Two Sum, Longest Substring Without Repeating Characters, Invert Binary Tree, Number of Islands,
+spaced repetition work for every one). Eight are fully authored:
+Two Sum, Daily Temperatures, Course Schedule, Longest Substring Without Repeating Characters, Invert Binary Tree, Number of Islands,
 Coin Change, Merge Intervals.
 
 To author another problem, open its category file and pass a `ProblemContent` as the 5th argument of `p()`:
@@ -74,6 +76,9 @@ p(167, "Two Sum II - Input Array Is Sorted", "M", "two-pointers", {
   statement: "…",
   examples: [{ input: "…", output: "…" }],
   patternName: "Two pointers (converging)",
+  patternId: "opposite-ends",
+  mnemonic: "…",
+  walkthrough: { sampleInput: "…", steps: ["…"], visual: "…", bottleneck: "…", complexity: "O(n²)" },
   hints: [
     { level: "Nudge", text: "…" },
     { level: "Approach", text: "…" },

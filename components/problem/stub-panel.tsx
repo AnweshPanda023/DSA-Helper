@@ -1,4 +1,4 @@
-import type { Category } from "@/data/types";
+import type { Category } from "@/types/dsa";
 import { ExternalIcon } from "../ui/icons";
 import { TriggerBadge } from "../ui/badges";
 

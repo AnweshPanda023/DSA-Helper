@@ -28,6 +28,14 @@
 
 :root {
   color-scheme: dark;
+  /* Height of the mobile tab bar; sticky footers sit on top of it. */
+  --bottom-nav: calc(3.5rem + env(safe-area-inset-bottom));
+}
+
+@media (min-width: 48rem) {
+  :root {
+    --bottom-nav: 0px;
+  }
 }
 
 html {

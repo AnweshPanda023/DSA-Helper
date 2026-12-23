@@ -1,4 +1,4 @@
-import type { Category, CategoryId } from "./types";
+import type { Category, CategoryId } from "../types/dsa";
 
 /** Ordered like the NeetCode 150 roadmap. */
 export const CATEGORIES: Category[] = [

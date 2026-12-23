@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import { useProblems } from "../problems-provider";
 import { DifficultyBadge, Kbd } from "../ui/badges";
 import { SearchIcon } from "../ui/icons";
-import type { Difficulty } from "@/data/types";
+import type { Difficulty } from "@/types/dsa";
 
 interface Item {
   id: string;
@@ -23,6 +23,7 @@ interface Item {
 const PAGES: Item[] = [
   { id: "p-dash", label: "Dashboard", hint: "Page", href: "/", keywords: "home review daily" },
   { id: "p-patterns", label: "Patterns: If you see X, try Y", hint: "Page", href: "/patterns", keywords: "cheat sheet templates decision tree symptoms" },
+  { id: "p-quiz", label: "Quiz", hint: "Page", href: "/quiz", keywords: "practice recall flashcards streak" },
   { id: "p-ds", label: "Data Structures Encyclopedia", hint: "Page", href: "/data-structures", keywords: "encyclopedia" },
   ...DATA_STRUCTURES.map((d) => ({
     id: `ds-${d.id}`,
@@ -36,7 +37,7 @@ const PAGES: Item[] = [
     label: p.name,
     hint: "Pattern",
     href: `/patterns#${p.id}`,
-    keywords: `${p.tagline} ${p.symptoms.map((s) => `${s.clue} ${s.keywords.join(" ")}`).join(" ")}`,
+    keywords: `${p.tip} ${p.symptoms.map((s) => `${s.clue} ${s.keywords.join(" ")}`).join(" ")}`,
   })),
 ];
 

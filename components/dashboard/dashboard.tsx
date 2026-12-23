@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { CATEGORIES } from "@/data/categories";
-import type { CategoryId } from "@/data/types";
+import type { CategoryId } from "@/types/dsa";
 import { todayKey } from "@/lib/date";
 import { computeStats, getStatus, isProblemDue } from "@/lib/progress/selectors";
 import { useProgress } from "@/lib/progress/store";

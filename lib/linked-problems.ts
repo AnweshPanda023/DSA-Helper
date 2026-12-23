@@ -1,4 +1,4 @@
-import type { ProblemMeta } from "@/data/types";
+import type { ProblemMeta } from "@/types/dsa";
 import type { ProblemMatch } from "@/types/dsa";
 
 /**

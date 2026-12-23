@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import type { ProblemContent } from "@/data/types";
+import type { ProblemContent } from "@/types/dsa";
 import { cn } from "@/lib/utils";
 import { CodeBlock } from "../ui/code-block";
-import { ChevronIcon, EyeOffIcon } from "../ui/icons";
+import { ChevronIcon } from "../ui/icons";
 import { RichText } from "../ui/rich-text";
 
 function ComplexityCard({ label, value, explanation }: { label: string; value: string; explanation: string }) {
@@ -19,33 +19,8 @@ function ComplexityCard({ label, value, explanation }: { label: string; value: s
   );
 }
 
-interface Props {
-  solution: ProblemContent["solution"];
-  revealed: boolean;
-  onReveal: () => void;
-}
-
-export function SolutionPanel({ solution, revealed, onReveal }: Props) {
+export function SolutionPanel({ solution }: { solution: ProblemContent["solution"] }) {
   const [openAlt, setOpenAlt] = useState<number | null>(null);
-
-  if (!revealed) {
-    return (
-      <div className="grid place-items-center rounded-xl border border-dashed border-border-strong bg-surface/40 px-6 py-16 text-center">
-        <EyeOffIcon width={28} height={28} className="mb-3 text-subtle" />
-        <h3 className="text-base font-semibold">Solution hidden</h3>
-        <p className="mt-1 max-w-sm text-sm text-muted">
-          Have you written the pseudocode yourself? Retrieval beats re-reading. Try first, then peek.
-        </p>
-        <button
-          type="button"
-          onClick={onReveal}
-          className="mt-5 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white transition hover:brightness-110"
-        >
-          I&apos;ve tried — show the solution
-        </button>
-      </div>
-    );
-  }
 
   return (
     <div className="space-y-5">

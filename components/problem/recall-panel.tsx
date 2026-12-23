@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { ProblemContent } from "@/data/types";
+import type { ProblemContent } from "@/types/dsa";
 import { cn } from "@/lib/utils";
 import { BrainIcon, CheckIcon } from "../ui/icons";
 import { RichText } from "../ui/rich-text";

@@ -89,7 +89,7 @@ export function CodeBlock({
           <button
             type="button"
             onClick={copy}
-            className="flex items-center gap-1.5 rounded-md px-1.5 py-1 text-subtle transition hover:bg-hover hover:text-fg"
+            className="-my-2 flex min-h-11 items-center gap-1.5 rounded-md px-2 text-subtle md:-my-1 md:min-h-7 transition hover:bg-hover hover:text-fg"
             aria-label="Copy code"
           >
             {copied ? <CheckIcon width={13} height={13} /> : <CopyIcon width={13} height={13} />}

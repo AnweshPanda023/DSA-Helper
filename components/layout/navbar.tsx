@@ -6,12 +6,8 @@ import { useDueQueue } from "@/lib/progress/hooks";
 import { cn } from "@/lib/utils";
 import { Kbd } from "../ui/badges";
 import { SearchIcon } from "../ui/icons";
+import { NAV_TABS } from "./bottom-nav";
 
-const LINKS = [
-  { href: "/", label: "Dashboard", match: (p: string) => p === "/" || p.startsWith("/problems") },
-  { href: "/patterns", label: "Patterns", match: (p: string) => p.startsWith("/patterns") },
-  { href: "/data-structures", label: "Data Structures", match: (p: string) => p.startsWith("/data-structures") },
-];
 
 export function Navbar({ onOpenPalette, onOpenHelp }: { onOpenPalette: () => void; onOpenHelp: () => void }) {
   const pathname = usePathname();
@@ -29,8 +25,8 @@ export function Navbar({ onOpenPalette, onOpenHelp }: { onOpenPalette: () => voi
           </span>
         </Link>
 
-        <nav className="flex items-center gap-1 text-sm" aria-label="Primary">
-          {LINKS.map((l) => {
+        <nav className="hidden items-center gap-1 text-sm md:flex" aria-label="Primary">
+          {NAV_TABS.map((l) => {
             const active = l.match(pathname);
             return (
               <Link
@@ -52,7 +48,7 @@ export function Navbar({ onOpenPalette, onOpenHelp }: { onOpenPalette: () => voi
           {hydrated && queue.length > 0 && (
             <Link
               href="/#daily-review"
-              className="hidden items-center gap-1.5 rounded-md border border-accent/30 bg-accent-soft px-2.5 py-1.5 text-xs font-medium text-[#c9c0ff] transition hover:border-accent/60 sm:inline-flex"
+              className="inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-md border border-accent/30 bg-accent-soft px-2.5 text-xs font-medium text-[#c9c0ff] transition hover:border-accent/60 md:min-h-8"
             >
               <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent" />
               {queue.length} due
@@ -61,17 +57,17 @@ export function Navbar({ onOpenPalette, onOpenHelp }: { onOpenPalette: () => voi
           <button
             type="button"
             onClick={onOpenPalette}
-            className="flex items-center gap-2 rounded-md border border-border bg-surface px-2.5 py-1.5 text-sm text-muted transition hover:border-border-strong hover:text-fg"
+            className="flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-md border border-border bg-surface px-2.5 text-sm text-muted transition hover:border-border-strong hover:text-fg md:min-h-8"
             aria-label="Open command palette"
           >
             <SearchIcon width={14} height={14} />
             <span className="hidden sm:inline">Search</span>
-            <Kbd>Ctrl K</Kbd>
+            <Kbd className="hidden md:inline-flex">Ctrl K</Kbd>
           </button>
           <button
             type="button"
             onClick={onOpenHelp}
-            className="grid h-8 w-8 place-items-center rounded-md border border-border bg-surface text-sm text-muted transition hover:border-border-strong hover:text-fg"
+            className="hidden h-8 w-8 place-items-center md:grid rounded-md border border-border bg-surface text-sm text-muted transition hover:border-border-strong hover:text-fg"
             aria-label="Keyboard shortcuts"
             title="Keyboard shortcuts (?)"
           >

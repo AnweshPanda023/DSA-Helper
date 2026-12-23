@@ -1,5 +1,5 @@
 import { p } from "./helpers";
-import type { Problem, ProblemContent } from "../types";
+import type { Problem, ProblemContent } from "../../types/dsa";
 
 const longestSubstring: ProblemContent = {
   statement:
@@ -10,6 +10,22 @@ const longestSubstring: ProblemContent = {
     { input: 's = "bbbbb"', output: "1" },
   ],
   patternName: "Sliding Window (variable size) + last-seen map",
+
+  patternId: "variable-window",
+  mnemonic: "No repeats = “Duplicate walks in, left edge jumps past it” → Sliding Window",
+  walkthrough: {
+    sampleInput: "s = \"abcab\"",
+    steps: [
+      "Start at 'a' and extend: a, ab, abc, then 'a' repeats. Best is 3.",
+      "Start over at 'b' and re-read 'b' and 'c' from scratch.",
+      "Repeat for every start position."
+    ],
+    visual: `start 0:  a b c |a      length 3
+start 1:    b c a |b    'b','c' re-read
+start 2:      c a b     'c','a' re-read`,
+    bottleneck: "Every new start index rebuilds a set of characters it already checked",
+    complexity: "O(n²)",
+  },
 
   hints: [
     {
@@ -37,31 +53,23 @@ const longestSubstring: ProblemContent = {
   },
 
   pseudocode: [
-    "last_seen ← empty map (char → most recent index)",
-    "left ← 0, best ← 0",
-    "For right from 0 to len(s) − 1:",
-    "    ch ← s[right]",
-    "    If ch in last_seen AND last_seen[ch] ≥ left:",
-    "        left ← last_seen[ch] + 1       (jump past the old copy)",
-    "    last_seen[ch] ← right",
-    "    best ← max(best, right − left + 1)",
-    "Return best.",
+    "Keep a left edge and remember where each character was last seen.",
+    "Move the right edge across the string one character at a time.",
+    "If this character already sits inside the window, jump the left edge just past it.",
+    "Record the newest position of this character.",
+    "Keep the longest window length seen.",
   ],
 
   solution: {
     code: `def length_of_longest_substring(s: str) -> int:
-    last_seen: dict[str, int] = {}     # char -> most recent index we saw it at
-    left = 0                           # left edge of the current duplicate-free window
-    best = 0
+    last_seen: dict[str, int] = {}              # [1] char -> latest index
+    left = best = 0
 
-    for right, ch in enumerate(s):
-        # Only react if the old copy is INSIDE the window. Stale entries
-        # (index < left) belong to characters we've already dropped.
+    for right, ch in enumerate(s):              # [2]
         if ch in last_seen and last_seen[ch] >= left:
-            left = last_seen[ch] + 1   # jump just past the old copy -> window is unique again
-
-        last_seen[ch] = right          # always record the freshest position
-        best = max(best, right - left + 1)   # +1 because both ends are inclusive
+            left = last_seen[ch] + 1            # [3] never move left backwards
+        last_seen[ch] = right                   # [4]
+        best = max(best, right - left + 1)      # [5]
 
     return best`,
     time: {
