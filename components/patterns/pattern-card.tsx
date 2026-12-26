@@ -11,6 +11,7 @@ import { CodeBlock } from "../ui/code-block";
 import { BoltIcon, CheckIcon, ChevronIcon, CopyIcon, EyeOffIcon } from "../ui/icons";
 import { RichText } from "../ui/rich-text";
 import { ProblemChips } from "./problem-chips";
+import { VisualDiagram } from "../visuals/diagrams";
 
 export function PatternCard({ pattern, open, onToggle }: { pattern: Pattern; open: boolean; onToggle: () => void }) {
   const panelId = `panel-${pattern.id}`;
@@ -31,6 +32,7 @@ export function PatternCard({ pattern, open, onToggle }: { pattern: Pattern; ope
 
       {open && (
         <div id={panelId} className="animate-fade-in space-y-4 border-t border-border p-3.5 sm:p-5">
+          <VisualDiagram id={pattern.visualId} />
           <p className="text-sm leading-6 text-fg/90">
             <RichText text={pattern.description} />
           </p>

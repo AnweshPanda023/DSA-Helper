@@ -16,6 +16,8 @@ import { CodeBlock } from "../ui/code-block";
 import { BoltIcon } from "../ui/icons";
 import { RichText } from "../ui/rich-text";
 import { ComplexityTable } from "./complexity-table";
+import { OperationSteps } from "./operation-steps";
+import { VisualDiagram } from "../visuals/diagrams";
 
 const LAYOUT_LABEL: Record<MemoryLayout, { label: string; style: string; dot: string }> = {
   contiguous: { label: "Contiguous memory", style: "text-sky-300 border-sky-400/25 bg-sky-400/10", dot: "bg-sky-400" },
@@ -149,6 +151,7 @@ function DsDetail({ ds, tab, onTab }: { ds: DataStructure; tab: CodeTab; onTab: 
               <RichText text={ds.mentalModel.memoryExplanation} />
             </p>
           </div>
+          <VisualDiagram id={ds.visualId} />
           {ds.mentalModel.diagram && (
             <pre className="overflow-x-auto rounded-lg border border-border bg-bg p-4 font-mono text-[12.5px] leading-5 text-[#b6bcc8]" tabIndex={0}>
               {ds.mentalModel.diagram}
@@ -157,15 +160,20 @@ function DsDetail({ ds, tab, onTab }: { ds: DataStructure; tab: CodeTab; onTab: 
         </div>
       </section>
 
-      {/* 2. Complexity */}
       <section>
-        <SectionTitle index={2}>Complexity cheat sheet</SectionTitle>
+        <SectionTitle index={2}>How core operations work</SectionTitle>
+        <OperationSteps operations={ds.operationSteps} />
+      </section>
+
+      {/* 3. Complexity */}
+      <section>
+        <SectionTitle index={3}>Complexity cheat sheet</SectionTitle>
         <ComplexityTable rows={ds.complexity} note={ds.complexityNote} />
       </section>
 
-      {/* 3. When to reach for it */}
+      {/* 4. When to reach for it */}
       <section>
-        <SectionTitle index={3}>Trigger keywords</SectionTitle>
+        <SectionTitle index={4}>Trigger keywords</SectionTitle>
         <ul className="grid gap-3 sm:grid-cols-2">
           {ds.signals.map((s) => (
             <li key={s.keyword} className="rounded-xl border border-border bg-surface/60 p-4">
@@ -181,10 +189,10 @@ function DsDetail({ ds, tab, onTab }: { ds: DataStructure; tab: CodeTab; onTab: 
         </ul>
       </section>
 
-      {/* 4. Dual code view */}
+      {/* 5. Dual code view */}
       <section>
         <SectionTitle
-          index={4}
+          index={5}
           aside={
             <div role="tablist" aria-label="Code view" className="flex rounded-lg border border-border bg-surface p-0.5 text-xs">
               {(
@@ -264,7 +272,7 @@ function DsDetail({ ds, tab, onTab }: { ds: DataStructure; tab: CodeTab; onTab: 
       {/* 6. Patterns that use it */}
       {usedBy.length > 0 && (
         <section>
-          <SectionTitle index={6}>Patterns that use it</SectionTitle>
+          <SectionTitle index={7}>Patterns that use it</SectionTitle>
           <div className="flex flex-wrap gap-2">
             {usedBy.map((p) => (
               <Link
@@ -292,7 +300,7 @@ function LinkedProblems({ ds }: { ds: DataStructure }) {
   return (
     <section>
       <SectionTitle
-        index={5}
+        index={6}
         aside={<span className="text-xs text-subtle">{allMatches.length} problems</span>}
       >
         Practice problems

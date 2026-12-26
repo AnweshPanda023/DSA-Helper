@@ -19,6 +19,7 @@ import { greedy } from "./greedy";
 import { intervals } from "./intervals";
 import { mathGeometry } from "./math-geometry";
 import { bitManipulation } from "./bit-manipulation";
+import { DRY_RUNS } from "../dry-runs";
 
 /**
  * Register each category's problem list here. Adding a new batch of problems
@@ -46,7 +47,11 @@ const PROBLEMS_BY_CATEGORY: Record<CategoryId, Problem[]> = {
 };
 
 /** All problems in roadmap order (category order, then in-category order). */
-export const ALL_PROBLEMS: Problem[] = CATEGORIES.flatMap((c) => PROBLEMS_BY_CATEGORY[c.id]);
+export const ALL_PROBLEMS: Problem[] = CATEGORIES.flatMap((c) => PROBLEMS_BY_CATEGORY[c.id]).map((pr) => {
+  const run = DRY_RUNS[pr.slug];
+  if (!pr.content || !run) return pr;
+  return { ...pr, content: { ...pr.content, ...run } };
+});
 
 const BY_SLUG = new Map(ALL_PROBLEMS.map((pr) => [pr.slug, pr]));
 

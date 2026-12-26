@@ -20,6 +20,9 @@ import { RecallPanel } from "./recall-panel";
 import { SolutionPanel } from "./solution-panel";
 import { StubPanel } from "./stub-panel";
 import { ThinkingStep } from "./thinking-step";
+import { DryRun } from "./dry-run";
+import { VisualDiagram } from "../visuals/diagrams";
+import { PATTERN_BY_ID } from "@/data/patterns";
 
 interface Props {
   problem: Problem;
@@ -191,6 +194,7 @@ export function ProblemWorkspace({ problem, category, leetcodeUrl, connections, 
                       {content.patternName} <ArrowRightIcon width={13} height={13} />
                     </Link>
                   </div>
+                  <VisualDiagram id={PATTERN_BY_ID[content.patternId].visualId} />
                   <HintsPanel hints={content.hints} revealed={hintsRevealed} onReveal={() => setHintsRevealed((c) => Math.min(c + 1, 3))} />
                   <Drawer title="Why this works (spoiler)">
                     <p className="text-sm leading-6 text-muted">
@@ -204,6 +208,10 @@ export function ProblemWorkspace({ problem, category, leetcodeUrl, connections, 
                     </p>
                   </Drawer>
                 </ThinkingStep>
+
+                {content.dryRunInput && content.dryRunSteps && (
+                  <DryRun key={problem.slug} input={content.dryRunInput} steps={content.dryRunSteps} />
+                )}
 
                 <ThinkingStep step={3} title="Think in pseudocode" summary="Plain English logic, no syntax" open={!!open[3]} onToggle={() => toggle(3)} onNext={() => goTo(4)}>
                   <ol className="space-y-2.5">

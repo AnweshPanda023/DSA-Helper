@@ -1,9 +1,10 @@
 import type { DataStructure, DataStructureId } from "@/types/dsa";
+import { DS_VISUAL, OPERATIONS } from "./operations";
 
 /* ====================================================================== */
 /*  1. Dynamic Array / String                                              */
 /* ====================================================================== */
-const dynamicArray: DataStructure = {
+const dynamicArray: Omit<DataStructure, "visualId" | "operationSteps"> = {
   id: "dynamic-array",
   name: "Dynamic Array / String",
   tagline: "One contiguous block of memory: jump to any index instantly, pay to insert or delete in the middle.",
@@ -185,7 +186,7 @@ copy_of_grid = [row[:] for row in grid]    # copy a 2-D list properly`,
 /* ====================================================================== */
 /*  2. Hash Map & Hash Set                                                 */
 /* ====================================================================== */
-const hashMap: DataStructure = {
+const hashMap: Omit<DataStructure, "visualId" | "operationSteps"> = {
   id: "hash-map",
   name: "Hash Map & Hash Set",
   tagline: "Instant lookup by key: the number one way to trade memory for speed.",
@@ -346,7 +347,7 @@ def subarray_sum(nums, k):
 /* ====================================================================== */
 /*  3. Linked List (Singly & Doubly)                                       */
 /* ====================================================================== */
-const linkedList: DataStructure = {
+const linkedList: Omit<DataStructure, "visualId" | "operationSteps"> = {
   id: "linked-list",
   name: "Linked List (Singly & Doubly)",
   tagline: "A chain of nodes: cheap to splice when you hold a node, slow to reach the k-th item.",
@@ -548,7 +549,7 @@ cache.popitem(last=False)          # evict the least recently used - O(1)`,
 /* ====================================================================== */
 /*  4. Stack & Monotonic Stack                                             */
 /* ====================================================================== */
-const stack: DataStructure = {
+const stack: Omit<DataStructure, "visualId" | "operationSteps"> = {
   id: "stack",
   name: "Stack & Monotonic Stack",
   tagline: "Last in, first out: the natural shape of nesting, undo, and 'next greater element'.",
@@ -693,7 +694,7 @@ min_stack.append((val, min(val, min_stack[-1][1])))
 /* ====================================================================== */
 /*  5. Queue & Deque                                                       */
 /* ====================================================================== */
-const queueDeque: DataStructure = {
+const queueDeque: Omit<DataStructure, "visualId" | "operationSteps"> = {
   id: "queue-deque",
   name: "Queue & Deque",
   tagline: "First in, first out: fairness, level-by-level exploration, and sliding-window bookkeeping.",
@@ -842,7 +843,7 @@ while queue:
 /* ====================================================================== */
 /*  6. Binary Heap / Priority Queue                                        */
 /* ====================================================================== */
-const heap: DataStructure = {
+const heap: Omit<DataStructure, "visualId" | "operationSteps"> = {
   id: "heap",
   name: "Binary Heap / Priority Queue",
   tagline: "A pile that always hands you the smallest (or largest) item first, without fully sorting.",
@@ -1018,7 +1019,7 @@ while heap:
 /* ====================================================================== */
 /*  7. Binary Tree & BST                                                   */
 /* ====================================================================== */
-const binaryTree: DataStructure = {
+const binaryTree: Omit<DataStructure, "visualId" | "operationSteps"> = {
   id: "binary-tree",
   name: "Binary Tree & BST",
   tagline: "Each node splits the world in two: recursion's favourite shape, and a sorted structure when ordered.",
@@ -1213,7 +1214,7 @@ def build(values):
 /* ====================================================================== */
 /*  8. Trie (Prefix Tree)                                                  */
 /* ====================================================================== */
-const trie: DataStructure = {
+const trie: Omit<DataStructure, "visualId" | "operationSteps"> = {
   id: "trie",
   name: "Trie (Prefix Tree)",
   tagline: "A tree of letters: every word sharing a prefix shares a path.",
@@ -1382,7 +1383,7 @@ any(w.startswith("ca") for w in ["car", "cat"])   # O(total chars)`,
 /* ====================================================================== */
 /*  9. Graph (Adjacency List & Matrix)                                     */
 /* ====================================================================== */
-const graph: DataStructure = {
+const graph: Omit<DataStructure, "visualId" | "operationSteps"> = {
   id: "graph",
   name: "Graph (Adjacency List & Matrix)",
   tagline: "Nodes and the connections between them: maps, networks, prerequisites, and every grid problem in disguise.",
@@ -1572,7 +1573,7 @@ while q:
 /* ====================================================================== */
 /*  10. Union-Find (Disjoint Set Union)                                    */
 /* ====================================================================== */
-const unionFind: DataStructure = {
+const unionFind: Omit<DataStructure, "visualId" | "operationSteps"> = {
   id: "union-find",
   name: "Union-Find (Disjoint Set Union)",
   tagline: "Answers 'are these two connected?' in nearly constant time, even as groups keep merging.",
@@ -1725,7 +1726,7 @@ export const DATA_STRUCTURES: DataStructure[] = [
   trie,
   graph,
   unionFind,
-];
+].map((ds) => ({ ...ds, visualId: DS_VISUAL[ds.id], operationSteps: OPERATIONS[ds.id] }));
 
 export const DATA_STRUCTURE_BY_ID: Record<DataStructureId, DataStructure> = Object.fromEntries(
   DATA_STRUCTURES.map((ds) => [ds.id, ds]),

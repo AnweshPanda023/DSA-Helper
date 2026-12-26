@@ -10,7 +10,8 @@ import { FILL_MARKER, PATTERNS } from "../data/patterns";
 import { ALL_PROBLEMS, getProblem, toMeta } from "../data/problems";
 import { matchProblems } from "../lib/linked-problems";
 import { renderTemplate } from "../lib/template";
-import { DATA_STRUCTURE_IDS, PATTERN_IDS } from "../types/dsa";
+import { DATA_STRUCTURE_IDS, PATTERN_IDS, VISUAL_IDS } from "../types/dsa";
+import { DRY_RUNS } from "../data/dry-runs";
 
 const errors: string[] = [];
 const err = (msg: string) => errors.push(msg);
@@ -62,6 +63,14 @@ for (const ds of DATA_STRUCTURES) {
   if (ds.stdlib.samples.length < 1) err(`${w}: needs a stdlib sample`);
   if (ds.stdlib.gotchas.length < 2) err(`${w}: needs at least 2 gotchas`);
   if (!ds.mentalModel.analogy || !ds.mentalModel.memoryExplanation) err(`${w}: incomplete mental model`);
+  if (!VISUAL_IDS.includes(ds.visualId)) err(`${w}: unknown visualId`);
+  if (ds.operationSteps.length < 2) err(`${w}: needs at least 2 operation guides`);
+  for (const op of ds.operationSteps) {
+    if (op.steps.length < 2) err(`${w} ${op.id}: needs numbered steps`);
+    op.steps.forEach((_, i) => {
+      if (!op.code.includes(`Step ${i + 1}`)) err(`${w} ${op.id}: code missing Step ${i + 1}`);
+    });
+  }
   checkSlugs(w, ds.problemMatch.pinned ?? []);
   const linked = matchProblems(ds.problemMatch, catalog);
   if (linked.length < 3) err(`${w}: only ${linked.length} linked problems`);
@@ -83,6 +92,7 @@ for (const p of PATTERNS) {
   if (p.symptoms.length < 1) err(`${w}: needs a symptom card`);
   if (p.whenToUse.length < 2 || p.tricks.length < 2 || !p.tip) err(`${w}: incomplete card`);
   if (p.templates.length < 1) err(`${w}: needs a template`);
+  if (!VISUAL_IDS.includes(p.visualId)) err(`${w}: unknown visualId`);
 
   for (const s of p.symptoms) {
     symptomCount++;
@@ -127,6 +137,11 @@ for (const pr of ALL_PROBLEMS) {
   if (!c) continue;
   checkNoPlaceholders(pr.slug, c);
   if (!patternIds.includes(c.patternId)) err(`${pr.slug}: unknown patternId`);
+  if (!DRY_RUNS[pr.slug]) err(`${pr.slug}: missing dry run`);
+  if ((c.dryRunSteps?.length ?? 0) < 4) err(`${pr.slug}: dry run needs at least 4 steps`);
+  for (const step of c.dryRunSteps ?? []) {
+    if (!step.plain || !step.python || step.panels.length < 1) err(`${pr.slug}: incomplete dry-run step`);
+  }
   c.pseudocode.forEach((_, i) => {
     if (!c.solution.code.includes(`[${i + 1}]`)) err(`${pr.slug}: code has no comment for step [${i + 1}]`);
   });

@@ -1,4 +1,5 @@
 import type { Pattern, PatternGroup, PatternId, Symptom, TemplateVariant } from "@/types/dsa";
+import { PATTERN_VISUAL } from "./pattern-visuals";
 
 /**
  * In template skeletons, a line ending in `# FILL THIS IN: ...` is one that changes
@@ -31,7 +32,7 @@ const t = (
   skeleton: string,
 ): TemplateVariant => ({ id, title, description, time, space, skeleton });
 
-export const PATTERNS: Pattern[] = [
+const RAW_PATTERNS: Omit<Pattern, "visualId">[] = [
   /* ------------------------------ Arrays & Hashing ------------------------------ */
   {
     id: "frequency-map",
@@ -918,6 +919,8 @@ def merge_k(lists: list[list[int]]) -> list[int]:
     problems: ["non-overlapping-intervals", "jump-game", "maximum-subarray", "gas-station"],
   },
 ];
+
+export const PATTERNS: Pattern[] = RAW_PATTERNS.map((p) => ({ ...p, visualId: PATTERN_VISUAL[p.id] }));
 
 export const PATTERN_BY_ID = Object.fromEntries(PATTERNS.map((p) => [p.id, p])) as Record<PatternId, Pattern>;
 

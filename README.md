@@ -15,9 +15,9 @@ npm run build
 | Route | What it does |
 | --- | --- |
 | `/` | **Pattern-first dashboard.** All 150 problems in 18 categories, each with a *Pattern Trigger* badge and a mastery bar. Filters: difficulty, status (Unseen / Struggled / Mastered), due for review, lessons only, text search. **Daily Review** queue at the top. |
-| `/problems/[slug]` | **4-step flow:** visualize the brute force → pattern shift, mnemonic and tap-to-reveal hints → pseudocode → Python with `# [n]` comments mapped to the pseudocode, complexity and pitfalls. **Active Recall** mode, notes, and a sticky spaced-repetition bar. |
-| `/data-structures` | **Encyclopedia** with a sidebar over 10 structures (Dynamic Array, Hash Map/Set, Linked List, Stack, Queue/Deque, Heap, Binary Tree/BST, Trie, Graph, Union-Find). Each has a mental model + memory layout, a colour-coded complexity table, "when to reach for it" signals, a From-scratch / Interview-stdlib code toggle, and practice problems pulled automatically from the problem registry. |
-| `/patterns` | **Patterns Hub.** 29 sub-pattern cards with tips and copy-paste Python (`FILL THIS IN` lines, Hide Comments), a grid/graph deep dive, and a searchable "If you see X" finder.
+| `/problems/[slug]` | **4-step flow:** visualize the brute force → pattern shift, mnemonic and tap-to-reveal hints → pseudocode → Python with `# [n]` comments mapped to the pseudocode, complexity and pitfalls. A **step-by-step dry run** sits above the pseudocode. **Active Recall** mode, notes, and a sticky spaced-repetition bar. |
+| `/data-structures` | **Encyclopedia** with a sidebar over 10 structures. Each has an inline diagram, a mental model, step-by-step core operations in plain English and Python, a colour-coded complexity table, trigger keywords, a From-scratch / Interview-stdlib code toggle, and practice problems. |
+| `/patterns` | **Patterns Hub.** 29 sub-pattern cards, each with an inline diagram, tips and copy-paste Python (`FILL THIS IN` lines, Hide Comments), a grid/graph deep dive, and a searchable "If you see X" finder. |
 | `/quiz` | **Quiz.** 4 tap-to-answer modes plus a mixed round, 43 questions, category filter, streaks, score history, a reason for every option and retry of misses. | |
 
 ### Retention system

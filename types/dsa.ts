@@ -143,6 +143,49 @@ export interface ProblemContent {
     timeComplexity: string;
     keyTrick: string;
   };
+
+  /** Tiny input the dry run is traced on. Attached from data/dry-runs.ts. */
+  dryRunInput?: string;
+  /** Watch the optimal algorithm run, one tap at a time. */
+  dryRunSteps?: DryRunStep[];
+}
+
+export const TRACE_TONES = ["idle", "active", "visited", "window", "done", "bad", "muted"] as const;
+
+export type TraceTone = (typeof TRACE_TONES)[number];
+
+/** One cell of an array, grid, heap or DP table. */
+export interface TraceCell {
+  value: string;
+  /** Index or coordinate printed above the cell. */
+  label?: string;
+  tone?: TraceTone;
+  /** Pointers sitting on this cell, e.g. `["L", "R"]`. */
+  pointers?: string[];
+}
+
+/** One picture of the algorithm's state. A step can show several panels. */
+export type TracePanel =
+  | { kind: "cells"; caption?: string; cells: TraceCell[] }
+  | { kind: "bars"; caption?: string; bars: { value: number; label?: string; tone?: TraceTone; pointers?: string[] }[] }
+  | { kind: "grid"; caption?: string; rows: TraceCell[][] }
+  | { kind: "map"; caption?: string; entries: { key: string; value: string; tone?: TraceTone }[] }
+  | { kind: "stack"; caption?: string; items: { value: string; tone?: TraceTone }[]; note?: string }
+  | { kind: "queue"; caption?: string; items: { value: string; tone?: TraceTone }[]; note?: string }
+  | {
+      kind: "tree";
+      caption?: string;
+      nodes: { id: string; label: string; parent?: string; side?: "left" | "right"; tone?: TraceTone }[];
+    }
+  | { kind: "list"; caption?: string; items: { value: string; tone?: TraceTone }[]; note?: string }
+  | { kind: "intervals"; caption?: string; items: { start: number; end: number; tone?: TraceTone; label?: string }[] };
+
+export interface DryRunStep {
+  /** 1–2 plain sentences: what changed and why. */
+  plain: string;
+  /** The 1–2 Python lines executing at this step. */
+  python: string;
+  panels: TracePanel[];
 }
 
 export interface Problem {
@@ -225,10 +268,61 @@ export interface ProblemMatch {
   pinned?: string[];
 }
 
+/** One core operation, taught as numbered plain English plus matching Python. */
+export interface OperationGuide {
+  id: string;
+  title: string;
+  /** Step n is the same idea as the `# Step n:` comment in `code`. */
+  steps: string[];
+  code: string;
+}
+
+export const VISUAL_IDS = [
+  "array-vs-list",
+  "hash-map",
+  "stack-lifo",
+  "queue-fifo",
+  "min-heap",
+  "binary-tree",
+  "trie",
+  "graph-repr",
+  "union-find",
+  "frequency-map",
+  "prefix-sum",
+  "hash-set",
+  "two-pointers",
+  "fast-slow",
+  "sliding-window",
+  "matching-brackets",
+  "monotonic-stack",
+  "binary-search",
+  "binary-search-answer",
+  "grid-traversal",
+  "topo-sort",
+  "tree-dfs",
+  "tree-bfs",
+  "top-k",
+  "two-heaps",
+  "k-way-merge",
+  "backtracking",
+  "permutations",
+  "dp-1d",
+  "dp-grid",
+  "dp-knapsack",
+  "sort-by-start",
+  "sort-by-end",
+] as const;
+
+export type VisualId = (typeof VISUAL_IDS)[number];
+
 export interface DataStructure {
   id: DataStructureId;
   name: string;
   tagline: string;
+  /** Diagram shown at the top of the card. */
+  visualId: VisualId;
+  /** Core operations, each with plain-English steps and matching Python. */
+  operationSteps: OperationGuide[];
   mentalModel: {
     /** Vivid real-world analogy. */
     analogy: string;
@@ -338,6 +432,8 @@ export interface Pattern {
   id: PatternId;
   group: PatternGroupId;
   name: string;
+  /** Diagram shown when the card is open. */
+  visualId: VisualId;
   /** Plain-English description. */
   description: string;
   whenToUse: string[];
